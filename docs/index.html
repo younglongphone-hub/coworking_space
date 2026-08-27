@@ -1,0 +1,1507 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="공간대여 예약 2,756건을 월별 매출·권역·상품·수요 패턴으로 분해한 인터랙티브 대시보드 (익명화 샘플)">
+<title>공유오피스 공간대여 대시보드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* 공간대여 대시보드 · 단일 라이트 테마 · 모든 색상은 토큰으로 명시 선언 */
+:root{
+  color-scheme: light;
+
+  /* brand */
+  --brand:#49BFB0;
+  --brand-d:#11786C;
+  --brand-wash:#EAF7F5;
+  --brand-line:#BFE7E1;
+
+  /* neutrals */
+  --plane:#F4F4F4;
+  --surface:#FFFFFF;
+  --surface-2:#FAFAF9;
+  --ink:#121210;
+  --sec:#57544C;
+  --muted:#8C8880;
+  --line:#E4E3DE;
+  --line-2:#EFEEEA;
+
+  /* data marks */
+  --m1:#1C9587;
+  --m1-soft:rgba(73,191,176,.16);
+  --m2:#38352E;
+  --m2-soft:rgba(56,53,46,.10);
+  --dim:#D6D4CE;
+
+  /* region ordinal ramp (single emerald hue, validated) */
+  --r1:#06403A; --r2:#0B5C53; --r3:#11786C;
+  --r4:#1C9587; --r5:#31B0A1; --r6:#55C3B5;
+
+  /* sequential heat ramp */
+  --hz:#F0F0EC; --h1:#DCF1EE; --h2:#B6E3DC; --h3:#83D0C5;
+  --h4:#49BFB0; --h5:#1E9A8C; --h6:#0D6459;
+
+  /* status (accent와 분리된 예약 색) */
+  --pos:#11786C;
+  --neg:#B4453A;
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--plane); color:var(--ink);
+  font-family:"Noto Sans","Noto Sans KR",-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif;
+  font-weight:400; line-height:1.6; -webkit-font-smoothing:antialiased;
+  /* 한글은 어절 단위로 끊는다 — 기본 break-all은 '넣/고'처럼 단어를 쪼갠다 */
+  word-break:keep-all; overflow-wrap:break-word;
+}
+.wrap{max-width:1280px;margin:0 auto;padding:0 22px 90px}
+
+/* ---------------- masthead ---------------- */
+.mast{background:var(--surface);border-bottom:1px solid var(--line)}
+.mast-in{max-width:1280px;margin:0 auto;padding:22px 22px 20px;display:flex;flex-wrap:wrap;gap:16px 22px;align-items:center;justify-content:space-between}
+.brandlock{display:flex;align-items:center;gap:16px;min-width:0}
+.logo{color:var(--ink);width:170px;flex:none}
+.logo svg{display:block;width:100%;height:auto}
+.logo.is-text{width:auto;font-weight:700;font-size:19px;letter-spacing:-.02em;white-space:nowrap;line-height:1.1}
+.foot .logo.is-text{font-size:13px}
+.rule{width:1px;align-self:stretch;background:var(--line);flex:none}
+.mast-t{font-size:15px;font-weight:600;letter-spacing:-.01em;margin:0}
+.mast-s{font-size:12.5px;color:var(--muted);margin:2px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:11.5px;font-weight:500;color:var(--sec);border:1px solid var(--line);border-radius:999px;padding:4px 11px;background:var(--surface-2);white-space:nowrap}
+.chip b{color:var(--brand-d);font-weight:600}
+@media(max-width:620px){.rule{display:none}.brandlock{flex-wrap:wrap;gap:10px}.logo{width:132px}}
+
+/* ---------------- hero ---------------- */
+.hero{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:16px 48px;align-items:end;padding:40px 0 30px}
+.hero-cap{font-size:11.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--brand-d);margin:0 0 10px}
+.hero-fig{display:flex;align-items:baseline;gap:9px}
+.hero-num{font-size:clamp(50px,8.4vw,82px);font-weight:700;letter-spacing:-.045em;line-height:.92}
+.hero-unit{font-size:clamp(19px,2.8vw,26px);font-weight:600;color:var(--sec);letter-spacing:-.02em}
+.hero-thesis{font-size:clamp(14.5px,1.5vw,17px);line-height:1.75;color:var(--sec);max-width:63ch;margin:0}
+.hero-thesis b{color:var(--ink);font-weight:600}
+.hero-thesis em{font-style:normal;color:var(--brand-d);font-weight:600}
+@media(max-width:780px){.hero{grid-template-columns:1fr;gap:22px}}
+
+/* ---------------- kpi ---------------- */
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.kpi{background:var(--surface);padding:15px 16px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.kpi-l{font-size:11.5px;color:var(--muted)}
+.kpi-v{font-size:25px;font-weight:700;letter-spacing:-.035em;line-height:1.12}
+.kpi-v small{font-size:13.5px;font-weight:600;color:var(--sec);letter-spacing:-.01em;margin-left:2px}
+.kpi-d{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:540px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ---------------- section ---------------- */
+section{padding-top:54px;scroll-margin-top:16px}
+.sec-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;padding-bottom:13px;border-bottom:2px solid var(--ink);margin-bottom:20px}
+.sec-key{font-size:11.5px;font-weight:700;letter-spacing:.13em;color:var(--brand-d)}
+.sec-head h2{font-size:20px;font-weight:700;letter-spacing:-.025em;margin:0}
+.sec-head p{margin:0;color:var(--sec);font-size:13.5px;flex:1 1 320px;min-width:0}
+
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}
+.c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}
+.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}
+.c9{grid-column:span 9}.c12{grid-column:span 12}
+@media(max-width:1040px){.c3,.c4,.c5{grid-column:span 6}.c7,.c8,.c9{grid-column:span 12}}
+@media(max-width:700px){.grid>*{grid-column:span 12 !important}}
+
+/* ---------------- card ---------------- */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px 17px 15px;display:flex;flex-direction:column;gap:13px;min-width:0}
+.card-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.card-t{font-size:14px;font-weight:600;letter-spacing:-.015em;margin:0}
+.card-s{font-size:11.5px;color:var(--muted);margin:3px 0 0;line-height:1.5}
+.tgl{font-size:11px;font-weight:500;color:var(--sec);background:var(--surface-2);border:1px solid var(--line);border-radius:3px;padding:3px 9px;cursor:pointer;flex:none;transition:background .12s,color .12s,border-color .12s}
+.tgl:hover{background:var(--brand-wash);color:var(--brand-d);border-color:var(--brand-line)}
+.tgl:focus-visible{outline:2px solid var(--brand-d);outline-offset:2px}
+.plot{min-width:0}
+.plot svg{display:block;width:100%;height:auto;overflow:visible}
+.tblbox{display:none;overflow-x:auto;max-height:420px;overflow-y:auto}
+.card.is-table .plot{display:none}
+.card.is-table .tblbox{display:block}
+
+/* ---------------- filter bar ---------------- */
+.filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:4px;margin-bottom:14px}
+.filters .fl{font-size:11.5px;font-weight:600;color:var(--muted);margin-right:2px}
+.fbtn{font-size:12px;font-weight:500;color:var(--sec);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:5px 13px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:all .13s}
+.fbtn i{width:9px;height:9px;border-radius:2px;flex:none;background:var(--dim)}
+.fbtn:hover{border-color:var(--brand-line);background:var(--brand-wash)}
+.fbtn:focus-visible{outline:2px solid var(--brand-d);outline-offset:2px}
+.fbtn[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.fbtn .fv{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.fbtn[aria-pressed="true"] .fv{color:#B9B7B0}
+
+/* ---------------- legend ---------------- */
+.lg{display:flex;flex-wrap:wrap;gap:5px 16px;font-size:11.5px;color:var(--sec)}
+.lg span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:10px;height:10px;border-radius:2px;flex:none}
+.sw-1{background:var(--m1)}.sw-2{background:var(--m2)}.sw-d{background:var(--dim)}
+.sw-r1{background:var(--r1)}.sw-r2{background:var(--r2)}.sw-r3{background:var(--r3)}
+.sw-r4{background:var(--r4)}.sw-r5{background:var(--r5)}.sw-r6{background:var(--r6)}
+
+/* ---------------- table ---------------- */
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{text-align:right;padding:6px 9px;border-bottom:1px solid var(--line-2);white-space:nowrap}
+th{position:sticky;top:0;background:var(--surface);font-size:10.5px;font-weight:600;letter-spacing:.04em;color:var(--muted);border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+td.n{font-variant-numeric:tabular-nums}
+tbody tr:hover td{background:var(--surface-2)}
+
+/* ---------------- svg marks ---------------- */
+.mk1{fill:var(--m1)}.mk2{fill:var(--m2)}.mkd{fill:var(--dim)}
+.mk1-dim{fill:var(--m1);opacity:.34}
+.rg1{fill:var(--r1)}.rg2{fill:var(--r2)}.rg3{fill:var(--r3)}
+.rg4{fill:var(--r4)}.rg5{fill:var(--r5)}.rg6{fill:var(--r6)}
+.ln1{stroke:var(--m1);stroke-width:2;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.ar1{fill:var(--m1-soft)}
+.grid-l{stroke:var(--line-2);stroke-width:1}
+.axis-l{stroke:var(--line);stroke-width:1}
+.tick{fill:var(--muted);font-size:10px;font-variant-numeric:tabular-nums}
+.cat{fill:var(--sec);font-size:11.5px}
+.cat-hi{fill:var(--ink);font-size:11.5px;font-weight:600}
+.val{fill:var(--ink);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+.val-m{fill:var(--muted);font-size:10.5px;font-variant-numeric:tabular-nums}
+.val-pos{fill:var(--pos);font-size:10.5px;font-weight:600}
+.val-neg{fill:var(--neg);font-size:10.5px;font-weight:600}
+.on-fill{fill:#fff;font-size:10.5px;font-weight:600}
+.on-fill-d{fill:var(--ink);font-size:10.5px;font-weight:600}
+.ring{stroke:var(--surface);stroke-width:2}
+.gap-ring{stroke:var(--surface);stroke-width:2;stroke-linejoin:round}
+.hz{fill:var(--hz)}.hc1{fill:var(--h1)}.hc2{fill:var(--h2)}.hc3{fill:var(--h3)}
+.hc4{fill:var(--h4)}.hc5{fill:var(--h5)}.hc6{fill:var(--h6)}
+.hit{fill:transparent}
+.seg{cursor:pointer;transition:opacity .13s}
+.seg.faded{opacity:.28}
+.cell{transition:opacity .13s}
+.cell.faded{opacity:.22}
+
+/* ---------------- callout ---------------- */
+.note{border-left:3px solid var(--brand);background:var(--brand-wash);padding:13px 16px;border-radius:0 3px 3px 0;font-size:13px;line-height:1.72;color:var(--sec);margin:0}
+.note b{color:var(--ink);font-weight:600}
+.note .lead{display:block;color:var(--ink);font-weight:700;font-size:13.5px;margin-bottom:3px;letter-spacing:-.01em}
+
+/* ---------------- insight cards ---------------- */
+.ins{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:19px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.ins-tag{font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--muted);display:flex;align-items:center;gap:7px}
+.dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--brand)}
+.dot-risk{background:var(--neg)}
+.ins h3{font-size:15.5px;font-weight:700;letter-spacing:-.02em;margin:0;line-height:1.45;text-wrap:balance}
+.ins p{margin:0;font-size:13px;line-height:1.72;color:var(--sec)}
+.ins p b{color:var(--ink);font-weight:600}
+.ev{display:flex;flex-wrap:wrap;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:3px;overflow:hidden;margin:0}
+.ev div{background:var(--surface-2);padding:8px 11px;flex:1 1 92px;min-width:0}
+.ev dt{font-size:10.5px;color:var(--muted);margin:0 0 2px}
+.ev dd{margin:0;font-size:14px;font-weight:700;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.act{margin:0;padding:11px 13px;background:var(--brand-wash);border-radius:3px;font-size:12.5px;line-height:1.68;color:var(--sec)}
+.act b.k{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--brand-d);display:block;margin-bottom:3px;font-weight:700}
+.act b{color:var(--ink)}
+
+/* ---------------- appendix ---------------- */
+.appx{border-top:1px solid var(--line);margin-top:56px;padding-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(258px,1fr));gap:24px}
+.appx h4{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--brand-d);margin:0 0 9px;font-weight:700}
+.appx ul{margin:0;padding-left:16px;font-size:12.5px;line-height:1.75;color:var(--sec)}
+.appx li{margin-bottom:5px}
+.appx code{font-size:11.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:2px;padding:1px 4px;color:var(--ink)}
+.foot{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--muted)}
+.foot .logo{width:108px;opacity:.55}
+
+/* ---------------- tooltip ---------------- */
+#tip{position:fixed;z-index:99;pointer-events:none;opacity:0;transform:translate(-50%,-118%);transition:opacity .1s;
+  background:var(--ink);color:#fff;border-radius:4px;padding:7px 11px;font-size:11.5px;line-height:1.55;white-space:pre-line;max-width:280px;box-shadow:0 6px 18px rgba(0,0,0,.16)}
+#tip.on{opacity:1}
+
+@media (prefers-reduced-motion: reduce){*{transition:none !important;animation:none !important}}
+@media print{body{background:#fff}.tgl,.filters{display:none}}
+</style>
+
+</head>
+<body>
+<div id="tip" role="status" aria-live="polite"></div>
+
+<header class="mast">
+  <div class="mast-in">
+    <div class="brandlock">
+      <span class="logo is-text" aria-label="OO공유오피스">OO공유오피스</span>
+      <span class="rule" aria-hidden="true"></span>
+      <span>
+        <p class="mast-t">공간대여 운영 대시보드</p>
+        <p class="mast-s" id="mastSub">2026년 1월 – 7월 · 예약확정 기준 · <b>익명화 샘플 데이터</b></p>
+      </span>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="hero">
+    <div>
+      <p class="hero-cap">7개월 누적 매출</p>
+      <div class="hero-fig">
+        <span class="hero-num" id="heroNum">4.02</span>
+        <span class="hero-unit">억 원</span>
+      </div>
+    </div>
+    <p class="hero-thesis" id="heroThesis"></p>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <!-- ══════════ 01 월별 매출 현황 ══════════ -->
+  <section id="monthly">
+    <div class="sec-head">
+      <span class="sec-key">01</span>
+      <h2>월별 매출 현황</h2>
+      <p>1–7월 매출의 규모·변동·구성을 분해합니다. 이 대시보드의 중심 축입니다.</p>
+    </div>
+    <div class="grid">
+      <div class="card c8" data-chart="mRev">
+        <div class="card-hd"><div><p class="card-t">월별 매출과 전월 대비 증감</p><p class="card-s">막대 = 매출 · 막대 위 = 전월 대비 증감률(MoM)</p></div><button class="tgl">표</button></div>
+        <div class="plot"></div><div class="tblbox"></div>
+      </div>
+      <div class="card c4">
+        <div class="card-hd"><div><p class="card-t">월 매출 요약</p><p class="card-s">7개월 분포</p></div></div>
+        <dl class="ev" id="mSummary" style="flex-direction:column"></dl>
+        <p class="card-s" style="margin-top:2px" id="mSummaryNote">월 매출의 <b>변동계수(CV) 14.2%</b> — 성장 추세보다 <b>월별 진폭</b>이 큰 상태입니다. 3월·6월 급등은 대형 공간(세미나룸·이벤트홀) 단발 예약이 만든 것으로, 반복 가능한 성장으로 보기 어렵습니다.</p>
+      </div>
+
+      <div class="card c7" data-chart="mRegion">
+        <div class="card-hd"><div><p class="card-t">월별 매출 구성 · 권역</p><p class="card-s" id="sRegionStack"></p></div><button class="tgl">표</button></div>
+        <div class="lg" id="lgRegion"></div>
+        <div class="plot"></div><div class="tblbox"></div>
+      </div>
+      <div class="card c5" data-chart="mProduct">
+        <div class="card-hd"><div><p class="card-t">월별 매출 구성비 · 상품유형</p><p class="card-s">100% 기준 · 상위 4개 유형과 기타</p></div><button class="tgl">표</button></div>
+        <div class="lg" id="lgProduct"></div>
+        <div class="plot"></div><div class="tblbox"></div>
+      </div>
+
+      <div class="card c4" data-chart="mCnt">
+        <div class="card-hd"><div><p class="card-t">월별 예약 건수</p><p class="card-s">1월 343건 → 7월 480건 (+39.9%)</p></div><button class="tgl">표</button></div>
+        <div class="plot"></div><div class="tblbox"></div>
+      </div>
+      <div class="card c4" data-chart="mAov">
+        <div class="card-hd"><div><p class="card-t">월별 유료 건단가</p><p class="card-s" id="sAov"></p></div><button class="tgl">표</button></div>
+        <div class="plot"></div><div class="tblbox"></div>
+      </div>
+      <div class="card c4" data-chart="mHours">
+        <div class="card-hd"><div><p class="card-t">월별 총 이용시간</p><p class="card-s">915h → 1,459h (+59.5%)</p></div><button class="tgl">표</button></div>
+        <div class="plot"></div><div class="tblbox"></div>
+      </div>
+
+      <div class="c12">
+        <p class="note" id="note01"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ 02 권역·지점 ══════════ -->
+  <section id="region">
+    <div class="sec-head">
+      <span class="sec-key">02</span>
+      <h2>권역 &amp; 지점</h2>
+      <p>31개 지점을 6개 권역으로 묶어 봅니다. 권역을 선택하면 아래 차트가 함께 반응합니다.</p>
+    </div>
+
+    <div class="filters" id="regionFilter" role="group" aria-label="권역 필터"></div>
+
+    <div class="grid">
+      <div class="card c4" data-chart="donutRegion">
+        <div class="card-hd"><div><p class="card-t">권역별 매출 구성</p><p class="card-s">조각에 커서를 올리면 가운데에 상세 표시 · 클릭 시 필터 적용</p></div><button class="tgl">표</button></div>
+        <div class="plot"></div><div class="tblbox"></div>
+      </div>
+      <div class="card c8" data-chart="treemap">
+        <div class="card-hd"><div><p class="card-t">지점별 매출 트리맵</p><p class="card-s">면적 = 매출 · 색 = 권역 · 31개 지점 전체</p></div><button class="tgl">표</button></div>
+        <div class="plot"></div><div class="tblbox"></div>
+      </div>
+
+      <div class="card c7" data-chart="branchRank">
+        <div class="card-hd"><div><p class="card-t">지점별 매출 순위</p><p class="card-s" id="sBranchRank"></p></div><button class="tgl">표</button></div>
+        <div class="plot"></div><div class="tblbox"></div>
+      </div>
+      <div class="card c5" data-chart="regRoom">
+        <div class="card-hd"><div><p class="card-t">권역별 룸 1개당 매출</p><p class="card-s" id="sRegRoom"></p></div><button class="tgl">표</button></div>
+        <div class="plot"></div><div class="tblbox"></div>
+      </div>
+
+      <div class="card c12" data-chart="regTrend">
+        <div class="card-hd"><div><p class="card-t">권역별 월 매출 추이</p><p class="card-s">6개 권역 개별 추이 · 세로축은 권역마다 독립(모양 비교용)</p></div><button class="tgl">표</button></div>
+        <div class="plot"></div><div class="tblbox"></div>
+      </div>
+
+      <div class="c12">
+        <p class="note" id="note02"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ 03 상품·공간 ══════════ -->
+  <section id="product">
+    <div class="sec-head">
+      <span class="sec-key">03</span>
+      <h2>상품 &amp; 공간</h2>
+      <p>어떤 종류의 공간이 실제로 돈을 버는지, 건수가 아니라 단가로 봅니다.</p>
+    </div>
+    <div class="grid">
+      <div class="card c4" data-chart="donutProduct">
+        <div class="card-hd"><div><p class="card-t">상품유형별 매출 구성</p><p class="card-s">8개 유형 · 조각에 커서를 올려 확인</p></div><button class="tgl">표</button></div>
+        <div class="plot"></div><div class="tblbox"></div>
+      </div>
+      <div class="card c8" data-chart="mixDumb">
+        <div class="card-hd"><div><p class="card-t">건수 점유율 vs 매출 점유율</p><p class="card-s">두 점의 간격이 벌어질수록 믹스가 왜곡된 상품</p></div><button class="tgl">표</button></div>
+        <div class="lg"><span><i class="sw sw-2"></i>건수 점유율</span><span><i class="sw sw-1"></i>매출 점유율</span></div>
+        <div class="plot"></div><div class="tblbox"></div>
+      </div>
+      <div class="card c6" data-chart="perMin">
+        <div class="card-hd"><div><p class="card-t">상품유형별 분당 단가</p><p class="card-s">유료 건 기준 · 공간이 1분을 파는 값</p></div><button class="tgl">표</button></div>
+        <div class="plot"></div><div class="tblbox"></div>
+      </div>
+      <div class="card c6" data-chart="freeMix">
+        <div class="card-hd"><div><p class="card-t">상품유형별 유료 · 무상 건수</p><p class="card-s">세미나룸은 절반(49.0%)이 매출 0원</p></div><button class="tgl">표</button></div>
+        <div class="lg"><span><i class="sw sw-1"></i>유료 건</span><span><i class="sw sw-2"></i>무상 건 (0원)</span></div>
+        <div class="plot"></div><div class="tblbox"></div>
+      </div>
+      <div class="c12">
+        <p class="note" id="note03"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ 04 수요 패턴 ══════════ -->
+  <section id="demand">
+    <div class="sec-head">
+      <span class="sec-key">04</span>
+      <h2>수요 패턴</h2>
+      <p>언제 꽉 차고 언제 비는가 — 팔 수 있는데 안 팔고 있는 시간을 찾습니다.</p>
+    </div>
+    <div class="grid">
+      <div class="card c12" data-chart="heat">
+        <div class="card-hd"><div><p class="card-t">요일 × 시간대 점유 히트맵</p><p class="card-s">7개월 누적 룸·시간(room-hours) · 진할수록 붐빔</p></div><button class="tgl">표</button></div>
+        <div class="plot"></div><div class="tblbox"></div>
+      </div>
+      <div class="card c4" data-chart="dowAov">
+        <div class="card-hd"><div><p class="card-t">요일별 유료 건단가</p><p class="card-s">토요일이 전 요일 중 최고</p></div><button class="tgl">표</button></div>
+        <div class="plot"></div><div class="tblbox"></div>
+      </div>
+      <div class="card c4" data-chart="lead">
+        <div class="card-hd"><div><p class="card-t">예약 리드타임</p><p class="card-s">예약신청 → 대여일까지 일수</p></div><button class="tgl">표</button></div>
+        <div class="plot"></div><div class="tblbox"></div>
+      </div>
+      <div class="card c4" data-chart="dur">
+        <div class="card-hd"><div><p class="card-t">1건당 이용시간</p><p class="card-s">30건 이상 발생한 구간</p></div><button class="tgl">표</button></div>
+        <div class="plot"></div><div class="tblbox"></div>
+      </div>
+      <div class="c12">
+        <p class="note" id="note04"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ 05 채널·고객 ══════════ -->
+  <section id="channel">
+    <div class="sec-head">
+      <span class="sec-key">05</span>
+      <h2>채널 &amp; 고객</h2>
+      <p>절반은 웹에서 스스로 예약하고, 절반은 사람이 붙습니다. 둘은 다른 장사입니다.</p>
+    </div>
+    <div class="grid">
+      <div class="card c5" data-chart="chCmp">
+        <div class="card-hd"><div><p class="card-t">채널별 프로필</p><p class="card-s">지표별로 두 채널을 나란히 비교 (행마다 독립 스케일)</p></div><button class="tgl">표</button></div>
+        <div class="lg lg-chan"></div>
+        <div class="plot"></div><div class="tblbox"></div>
+      </div>
+      <div class="card c7" data-chart="chMix">
+        <div class="card-hd"><div><p class="card-t">월별 채널 구성비</p><p class="card-s">홈페이지 비중은 42~60% 사이를 오갑니다</p></div><button class="tgl">표</button></div>
+        <div class="lg lg-chan"></div>
+        <div class="plot"></div><div class="tblbox"></div>
+      </div>
+      <div class="card c6" data-chart="cohort">
+        <div class="card-hd"><div><p class="card-t">이용 횟수별 고객 코호트</p><p class="card-s">고객 수 비중과 매출 기여도의 비대칭</p></div><button class="tgl">표</button></div>
+        <div class="lg"><span><i class="sw sw-2"></i>고객 수 비중</span><span><i class="sw sw-1"></i>매출 비중</span></div>
+        <div class="plot"></div><div class="tblbox"></div>
+      </div>
+      <div class="card c6" data-chart="rooms">
+        <div class="card-hd"><div><p class="card-t">매출 상위 12개 룸</p><p class="card-s">140개 룸 중 상위 12개 · 색 = 권역</p></div><button class="tgl">표</button></div>
+        <div class="plot"></div><div class="tblbox"></div>
+      </div>
+      <div class="c12">
+        <p class="note" id="note05"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ 06 액션 ══════════ -->
+  <section id="action">
+    <div class="sec-head">
+      <span class="sec-key">06</span>
+      <h2>인사이트 &amp; 실행 제안</h2>
+      <p>발견 → 근거 수치 → 다음 액션. 추정 임팩트는 본 데이터 범위 내 산술 시뮬레이션입니다.</p>
+    </div>
+    <div class="grid" id="actions"></div>
+  </section>
+
+  <!-- ══════════ 부록 ══════════ -->
+  <div class="appx">
+    <div>
+      <h4>지표 정의</h4>
+      <ul>
+        <li><code>결제대상금액</code>을 매출로 간주. 0원 건은 <b>무상 이용</b>으로 분류</li>
+        <li><b>유료 건단가</b> = 0원 건 제외 후 건당 평균 결제금액</li>
+        <li><b>점유(room-hours)</b> = 각 예약의 시작–종료 시각을 30분 단위로 전개해 합산</li>
+        <li><b>룸당 매출</b> = 매출 ÷ 해당 기간 실제 예약이 발생한 룸 수</li>
+        <li><b>리드타임</b> = 대여일 − 예약신청일 (일)</li>
+        <li><b>변동계수(CV)</b> = 월 매출 표준편차 ÷ 평균</li>
+      </ul>
+    </div>
+    <div>
+      <h4>권역 분류 기준</h4>
+      <ul><li><b>1권역</b> A · C · G · M · W · AE지점 (6)</li><li><b>2권역</b> B · D · E · H · K · P · Q · AD지점 (8)</li><li><b>3권역</b> F · N · T · X지점 (4)</li><li><b>4권역</b> O · R · S · U · Z · AB지점 (6)</li><li><b>5권역</b> I · J · AA · AC지점 (4)</li><li><b>6권역</b> L · V · Y지점 (3)</li></ul>
+    </div>
+    <div>
+      <h4>분석의 한계</h4>
+      <ul>
+        <li>예약상태가 <b>전건 "예약확정"</b> — 취소·노쇼가 없어 취소율·기회손실 분석 불가</li>
+        <li>지점별 <b>총 보유 룸 수·운영시간 마스터</b>가 없어 진짜 가동률(%) 대신 <b>점유 room-hours</b>로 대체</li>
+        <li><code>공간사용목적</code>은 2026년 6월부터 수집 (이전 2,052건은 "이전 데이터")</li>
+        <li>크레딧 차감 건의 정산 단가가 없어 무상 이용의 <b>기회비용</b> 미산정</li>
+        <li>단일 연도 7개월 — <b>계절성 분리 불가</b>, 전년 동기 비교 필요</li>
+      </ul>
+    </div>
+    <div>
+      <h4>데이터 &amp; 디자인</h4>
+      <ul>
+        <li>본 페이지는 <b>익명화 샘플</b>입니다 — 표시된 금액은 실제 운영 수치가 아닙니다.</li>
+        <li>지점명은 매출 순위에 따라 <code>A지점</code>~<code>AE지점</code>으로 치환 (<b>순위 완전 보존</b>)</li>
+        <li>권역·고객사·룸명은 코드로 치환, <code>메모</code>·원본 <code>예약ID</code> 열은 삭제</li>
+        <li>금액은 <b>지점마다 서로 다른 배율</b>로 재산출 — 단일 배율 역산이 불가능합니다</li>
+        <li>건수·이용시간·인원·리드타임은 <b>원본 그대로</b>라 분석 구조가 유지됩니다</li>
+        <li>차트 색상은 색각 이상 대비 ΔE 검증을 통과했고 모든 차트에 <b>표 보기</b>를 제공</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span class="logo is-text" aria-hidden="true">OO공유오피스</span>
+    <span>REVibe 데이터 분석 과제 · 지점·고객사·금액을 익명화한 샘플 · 실제 운영 수치가 아닙니다</span>
+  </div>
+
+</main>
+
+<script>window.__DATA__={"meta":{"src":"공간대여_샘플데이터_2026년1~7월.xlsx","rows":2756,"months":["1월","2월","3월","4월","5월","6월","7월"],"regions":["1권역","2권역","3권역","4권역","5권역","6권역"],"channels":["홈페이지","관리자 수기등록"],"start":"2026-01-01","end":"2026-07-31"},"kpi":{"revenue":212289800,"bookings":2756,"paidBookings":2216,"aov":95798.64620938628,"hours":7557.0,"customers":1371,"branches":31,"rooms":140,"freeRate":19.593613933236576,"pax":45746.0,"avgMin":164.5210449927431},"monthly":[{"m":"2026-01","label":"1월","n":343,"rev":27848100,"aov":97031.70731707317,"hours":914.5,"paid":287,"free":56,"freeRate":16.3265306122449,"web":184,"webShare":53.64431486880466,"avgMin":159.97084548104957,"pax":5806.0,"activeDays":30,"revPerDay":928270.0,"mom":null,"byRegion":{"1권역":12669000,"2권역":8058100,"3권역":1867000,"4권역":2636000,"5권역":1432000,"6권역":1186000},"byRegionN":{"1권역":88,"2권역":123,"3권역":38,"4권역":56,"5권역":17,"6권역":21}},{"m":"2026-02","label":"2월","n":312,"rev":24942800,"aov":92724.16356877323,"hours":885.0,"paid":269,"free":43,"freeRate":13.782051282051283,"web":186,"webShare":59.61538461538461,"avgMin":170.19230769230768,"pax":4865.0,"activeDays":26,"revPerDay":959338.4615384615,"mom":-10.432668656030394,"byRegion":{"1권역":13234000,"2권역":6025000,"3권역":1640400,"4권역":1669000,"5권역":1253400,"6권역":1121000},"byRegionN":{"1권역":84,"2권역":95,"3권역":40,"4권역":49,"5권역":24,"6권역":20}},{"m":"2026-03","label":"3월","n":422,"rev":31503200,"aov":92929.79351032448,"hours":1137.5,"paid":339,"free":83,"freeRate":19.66824644549763,"web":215,"webShare":50.947867298578196,"avgMin":161.72985781990522,"pax":6847.0,"activeDays":31,"revPerDay":1016232.2580645161,"mom":26.301778469137385,"byRegion":{"1권역":12943000,"2권역":7996000,"3권역":3201900,"4권역":3348000,"5권역":2512400,"6권역":1501900},"byRegionN":{"1권역":107,"2권역":129,"3권역":54,"4권역":63,"5권역":41,"6권역":28}},{"m":"2026-04","label":"4월","n":433,"rev":28284400,"aov":83681.65680473374,"hours":1096.5,"paid":338,"free":95,"freeRate":21.939953810623557,"web":200,"webShare":46.18937644341801,"avgMin":151.93995381062356,"pax":7365.0,"activeDays":29,"revPerDay":975324.1379310344,"mom":-10.217374742883262,"byRegion":{"1권역":13509000,"2권역":6770000,"3권역":1585000,"4권역":2822000,"5권역":1945400,"6권역":1653000},"byRegionN":{"1권역":130,"2권역":142,"3권역":34,"4권역":56,"5권역":34,"6권역":37}},{"m":"2026-05","label":"5월","n":362,"rev":27569100,"aov":103643.23308270676,"hours":910.0,"paid":266,"free":96,"freeRate":26.519337016574585,"web":151,"webShare":41.71270718232044,"avgMin":150.82872928176795,"pax":5865.0,"activeDays":30,"revPerDay":918970.0,"mom":-2.5289558908797782,"byRegion":{"1권역":10345000,"2권역":10396200,"3권역":1722000,"4권역":1895000,"5권역":1723000,"6권역":1487900},"byRegionN":{"1권역":81,"2권역":148,"3권역":37,"4권역":41,"5권역":24,"6권역":31}},{"m":"2026-06","label":"6월","n":404,"rev":37444500,"aov":112109.28143712576,"hours":1154.5,"paid":334,"free":70,"freeRate":17.326732673267326,"web":182,"webShare":45.04950495049505,"avgMin":171.46039603960395,"pax":7327.0,"activeDays":30,"revPerDay":1248150.0,"mom":35.82053821125826,"byRegion":{"1권역":14720000,"2권역":12181900,"3권역":3584000,"4권역":3496000,"5권역":1554000,"6권역":1908600},"byRegionN":{"1권역":110,"2권역":152,"3권역":39,"4권역":59,"5권역":21,"6권역":23}},{"m":"2026-07","label":"7월","n":480,"rev":34697700,"aov":90594.51697127937,"hours":1459.0,"paid":383,"free":97,"freeRate":20.208333333333332,"web":263,"webShare":54.791666666666664,"avgMin":182.375,"pax":7671.0,"activeDays":31,"revPerDay":1119280.6451612904,"mom":-7.335656772022594,"byRegion":{"1권역":10781000,"2권역":7758000,"3권역":7560400,"4권역":3161500,"5권역":3866800,"6권역":1570000},"byRegionN":{"1권역":100,"2권역":120,"3권역":122,"4권역":71,"5권역":37,"6권역":30}}],"monthlyProduct":[{"label":"1월","vals":{"일반 미팅룸":7359800,"세미나룸":9347300,"IR룸":4111000,"컴팩트 미팅룸":788000,"포커스룸":42000,"프리미엄 라운지":1196000,"이벤트홀":5004000,"스튜디오":0}},{"label":"2월","vals":{"일반 미팅룸":5578400,"세미나룸":9982000,"IR룸":5301000,"컴팩트 미팅룸":747000,"포커스룸":98400,"프리미엄 라운지":3141000,"이벤트홀":95000,"스튜디오":0}},{"label":"3월","vals":{"일반 미팅룸":7838900,"세미나룸":11589000,"IR룸":6855000,"컴팩트 미팅룸":1188900,"포커스룸":418400,"프리미엄 라운지":981000,"이벤트홀":2632000,"스튜디오":0}},{"label":"4월","vals":{"일반 미팅룸":6490600,"세미나룸":7733000,"IR룸":7769000,"컴팩트 미팅룸":507000,"포커스룸":358800,"프리미엄 라운지":2157000,"이벤트홀":3269000,"스튜디오":0}},{"label":"5월","vals":{"일반 미팅룸":5796100,"세미나룸":10928000,"IR룸":6332000,"컴팩트 미팅룸":1073000,"포커스룸":128000,"프리미엄 라운지":1696000,"이벤트홀":1616000,"스튜디오":0}},{"label":"6월","vals":{"일반 미팅룸":8461500,"세미나룸":12876000,"IR룸":7333000,"컴팩트 미팅룸":316000,"포커스룸":162000,"프리미엄 라운지":3823000,"이벤트홀":4473000,"스튜디오":0}},{"label":"7월","vals":{"일반 미팅룸":12461800,"세미나룸":12197000,"IR룸":5918000,"컴팩트 미팅룸":711900,"포커스룸":166000,"프리미엄 라운지":1894000,"이벤트홀":1349000,"스튜디오":0}}],"regions":[{"name":"1권역","n":700,"rev":88201000,"revShare":41.54745070182364,"aov":185686.31578947368,"branches":6,"rooms":20,"revPerRoom":4410050.0,"hours":1866.0,"freeRate":32.142857142857146,"monthly":[12669000,13234000,12943000,13509000,10345000,14720000,10781000]},{"name":"2권역","n":909,"rev":59185200,"revShare":27.87943650613454,"aov":86150.21834061135,"branches":8,"rooms":42,"revPerRoom":1409171.4285714286,"hours":2362.5,"freeRate":24.422442244224424,"monthly":[8058100,6025000,7996000,6770000,10396200,12181900,7758000]},{"name":"3권역","n":364,"rev":21160700,"revShare":9.967836419837411,"aov":67822.7564102564,"branches":4,"rooms":24,"revPerRoom":881695.8333333334,"hours":1174.5,"freeRate":14.285714285714286,"monthly":[1867000,1640400,3201900,1585000,1722000,3584000,7560400]},{"name":"4권역","n":395,"rev":19027500,"revShare":8.962983619561562,"aov":49166.666666666664,"branches":6,"rooms":24,"revPerRoom":792812.5,"hours":1023.0,"freeRate":2.0253164556962027,"monthly":[2636000,1669000,3348000,2822000,1895000,3496000,3161500]},{"name":"5권역","n":198,"rev":14287000,"revShare":6.729951227049062,"aov":78500.0,"branches":4,"rooms":16,"revPerRoom":892937.5,"hours":558.0,"freeRate":8.080808080808081,"monthly":[1432000,1253400,2512400,1945400,1723000,1554000,3866800]},{"name":"6권역","n":190,"rev":10428400,"revShare":4.912341525593788,"aov":60279.76878612717,"branches":3,"rooms":14,"revPerRoom":744885.7142857143,"hours":573.0,"freeRate":8.947368421052632,"monthly":[1186000,1121000,1501900,1653000,1487900,1908600,1570000]}],"branches":[{"name":"A지점","region":"1권역","n":393,"rev":58667000.0,"revShare":27.63533622434992,"aov":205129.37062937062,"rooms":4,"revPerRoom":14666750.0,"freeRate":27.2264631043257,"hours":1143.5,"monthly":[5371000,11165000,8948000,8144000,7187000,9622000,8230000],"cumShare":27.63533622434992},{"name":"B지점","region":"2권역","n":230,"rev":15628000.0,"revShare":7.361634897201844,"aov":104885.90604026846,"rooms":6,"revPerRoom":2604666.6666666665,"freeRate":35.21739130434783,"hours":495.0,"monthly":[3916000,972000,1737000,887000,3626000,1897000,2593000],"cumShare":34.996971121551766},{"name":"C지점","region":"1권역","n":50,"rev":12899000.0,"revShare":6.076128009918517,"aov":330743.58974358975,"rooms":4,"revPerRoom":3224750.0,"freeRate":22.0,"hours":161.0,"monthly":[3164000,164000,1734000,2863000,1104000,3103000,767000],"cumShare":41.07309913147028},{"name":"D지점","region":"2권역","n":174,"rev":10423000.0,"revShare":4.909797832962299,"aov":84056.45161290323,"rooms":7,"revPerRoom":1489000.0,"freeRate":28.735632183908045,"hours":433.0,"monthly":[1301000,861000,1702000,1298000,2169000,2196000,896000],"cumShare":45.982896964432584},{"name":"E지점","region":"2권역","n":174,"rev":10388600.0,"revShare":4.893593568791341,"aov":61109.41176470588,"rooms":5,"revPerRoom":2077720.0,"freeRate":2.2988505747126435,"hours":513.0,"monthly":[1261600,1123000,1441000,1471000,1352000,1922000,1818000],"cumShare":50.87649053322392},{"name":"F지점","region":"3권역","n":139,"rev":8998400.0,"revShare":4.2387340324405605,"aov":94720.0,"rooms":10,"revPerRoom":899840.0,"freeRate":31.654676258992804,"hours":535.0,"monthly":[407000,118000,489000,341000,132000,1919000,5592400],"cumShare":55.115224565664484},{"name":"G지점","region":"1권역","n":86,"rev":8086000.0,"revShare":3.80894418855734,"aov":120686.5671641791,"rooms":2,"revPerRoom":4043000.0,"freeRate":22.093023255813954,"hours":216.5,"monthly":[1240000,1515000,1417000,1206000,803000,1231000,674000],"cumShare":58.924168754221824},{"name":"H지점","region":"2권역","n":36,"rev":7515000.0,"revShare":3.5399722454870655,"aov":300600.0,"rooms":2,"revPerRoom":3757500.0,"freeRate":30.555555555555557,"hours":151.5,"monthly":[325000,1616000,1280000,333000,750000,2516000,695000],"cumShare":62.46414099970889},{"name":"I지점","region":"5권역","n":65,"rev":7135000.0,"revShare":3.360971652900893,"aov":142700.0,"rooms":4,"revPerRoom":1783750.0,"freeRate":23.076923076923077,"hours":192.5,"monthly":[581000,354000,1569000,1042000,527000,477000,2585000],"cumShare":65.82511265260977},{"name":"J지점","region":"5권역","n":83,"rev":6253400.0,"revShare":2.9456902781009733,"aov":75342.1686746988,"rooms":4,"revPerRoom":1563350.0,"freeRate":0.0,"hours":247.5,"monthly":[810000,772000,654000,741600,1087000,968000,1220800],"cumShare":68.77080293071076},{"name":"K지점","region":"2권역","n":64,"rev":5662000.0,"revShare":2.667108829533967,"aov":88468.75,"rooms":6,"revPerRoom":943666.6666666666,"freeRate":0.0,"hours":214.0,"monthly":[315000,903000,617000,700000,1211000,1258000,658000],"cumShare":71.43791176024472},{"name":"L지점","region":"6권역","n":97,"rev":5656900.0,"revShare":2.6647064531597846,"aov":70711.25,"rooms":5,"revPerRoom":1131380.0,"freeRate":17.52577319587629,"hours":320.5,"monthly":[548000,562000,171000,991000,1088900,1174000,1122000],"cumShare":74.10261821340451},{"name":"M지점","region":"1권역","n":51,"rev":5614000.0,"revShare":2.6444982283651877,"aov":127590.90909090909,"rooms":3,"revPerRoom":1871333.3333333333,"freeRate":13.72549019607843,"hours":133.5,"monthly":[2309000,207000,661000,491000,1056000,371000,519000],"cumShare":76.74711644176969},{"name":"N지점","region":"3권역","n":92,"rev":5555400.0,"revShare":2.6168944527716356,"aov":63129.545454545456,"rooms":8,"revPerRoom":694425.0,"freeRate":4.3478260869565215,"hours":267.5,"monthly":[719000,514400,1211000,705000,712000,719000,975000],"cumShare":79.36401089454132},{"name":"O지점","region":"4권역","n":88,"rev":5535600.0,"revShare":2.607567579789514,"aov":62904.545454545456,"rooms":3,"revPerRoom":1845200.0,"freeRate":0.0,"hours":230.5,"monthly":[826000,546000,1606000,600000,192000,1090000,675600],"cumShare":81.97157847433084},{"name":"P지점","region":"2권역","n":107,"rev":4799200.0,"revShare":2.260683273525153,"aov":44852.33644859813,"rooms":5,"revPerRoom":959840.0,"freeRate":0.0,"hours":266.5,"monthly":[721000,272000,780000,955000,316200,1067000,688000],"cumShare":84.232261747856},{"name":"Q지점","region":"2권역","n":87,"rev":4434300.0,"revShare":2.088795599223326,"aov":110857.5,"rooms":4,"revPerRoom":1108575.0,"freeRate":54.02298850574713,"hours":227.0,"monthly":[212300,260000,421000,879000,972000,1280000,410000],"cumShare":86.32105734707932},{"name":"R지점","region":"4권역","n":46,"rev":4259000.0,"revShare":2.0062197995381785,"aov":92586.95652173914,"rooms":4,"revPerRoom":1064750.0,"freeRate":0.0,"hours":136.5,"monthly":[494000,77000,778000,1110000,823000,515000,462000],"cumShare":88.3272771466175},{"name":"S지점","region":"4권역","n":104,"rev":4140000.0,"revShare":1.9501643508072455,"aov":40194.17475728155,"rooms":6,"revPerRoom":690000.0,"freeRate":0.9615384615384616,"hours":248.0,"monthly":[525000,449000,459000,517000,363000,726000,1101000],"cumShare":90.27744149742475},{"name":"T지점","region":"3권역","n":73,"rev":4008000.0,"revShare":1.8879851975931015,"aov":58086.95652173913,"rooms":2,"revPerRoom":2004000.0,"freeRate":5.47945205479452,"hours":177.0,"monthly":[474000,751000,635000,188000,225000,873000,862000],"cumShare":92.16542669501784},{"name":"U지점","region":"4권역","n":126,"rev":3207900.0,"revShare":1.5110947393610055,"aov":25663.2,"rooms":4,"revPerRoom":801975.0,"freeRate":0.7936507936507936,"hours":302.5,"monthly":[522000,461000,451000,353000,439000,296000,685900],"cumShare":93.67652143437886},{"name":"V지점","region":"6권역","n":44,"rev":3001700.0,"revShare":1.4139633651734562,"aov":68220.45454545454,"rooms":4,"revPerRoom":750425.0,"freeRate":0.0,"hours":122.0,"monthly":[486000,408000,1007000,257000,261000,360700,222000],"cumShare":95.09048479955231},{"name":"W지점","region":"1권역","n":47,"rev":2935000.0,"revShare":1.382544050632673,"aov":75256.41025641025,"rooms":6,"revPerRoom":489166.6666666667,"freeRate":17.02127659574468,"hours":111.5,"monthly":[585000,183000,183000,805000,195000,393000,591000],"cumShare":96.47302885018499},{"name":"X지점","region":"3권역","n":60,"rev":2598900.0,"revShare":1.2242227370321137,"aov":43315.0,"rooms":4,"revPerRoom":649725.0,"freeRate":0.0,"hours":195.0,"monthly":[267000,257000,866900,351000,653000,73000,131000],"cumShare":97.6972515872171},{"name":"Y지점","region":"6권역","n":49,"rev":1769800.0,"revShare":0.8336717072605466,"aov":36118.36734693877,"rooms":5,"revPerRoom":353960.0,"freeRate":0.0,"hours":130.5,"monthly":[152000,151000,323900,405000,138000,373900,226000],"cumShare":98.53092329447765},{"name":"Z지점","region":"4권역","n":20,"rev":1457000.0,"revShare":0.6863259563106658,"aov":97133.33333333333,"rooms":4,"revPerRoom":364250.0,"freeRate":25.0,"hours":70.0,"monthly":[269000,136000,54000,184000,54000,661000,99000],"cumShare":99.21724925078831},{"name":"AA지점","region":"5권역","n":31,"rev":517200.0,"revShare":0.2436292275936008,"aov":16683.870967741936,"rooms":5,"revPerRoom":103440.0,"freeRate":0.0,"hours":78.5,"monthly":[41000,94000,162400,111800,48000,16000,44000],"cumShare":99.46087847838191},{"name":"AB지점","region":"4권역","n":11,"rev":428000.0,"revShare":0.20161119375495196,"aov":42800.0,"rooms":3,"revPerRoom":142666.66666666666,"freeRate":9.090909090909092,"hours":35.5,"monthly":[0,0,0,58000,24000,208000,138000],"cumShare":99.66248967213686},{"name":"AC지점","region":"5권역","n":19,"rev":381400.0,"revShare":0.17966006845359503,"aov":21188.88888888889,"rooms":3,"revPerRoom":127133.33333333333,"freeRate":5.2631578947368425,"hours":39.5,"monthly":[0,33400,127000,50000,61000,93000,17000],"cumShare":99.84214974059046},{"name":"AD지점","region":"2권역","n":37,"rev":335100.0,"revShare":0.157850259409543,"aov":41887.5,"rooms":7,"revPerRoom":47871.42857142857,"freeRate":78.37837837837837,"hours":62.5,"monthly":[6200,18000,18000,247000,0,45900,0],"cumShare":100.0},{"name":"AE지점","region":"1권역","n":73,"rev":0.0,"revShare":0.0,"aov":0.0,"rooms":1,"revPerRoom":0.0,"freeRate":100.0,"hours":100.0,"monthly":[0,0,0,0,0,0,0],"cumShare":100.0}],"products":[{"name":"일반 미팅룸","n":1155,"rev":53987100,"nShare":41.90856313497823,"revShare":25.430849715813007,"aov":50127.298050139274,"perMin":323.5472851492269,"free":78,"freeRate":6.753246753246753,"pax":7.087445887445887,"avgMin":165.4805194805195},{"name":"세미나룸","n":733,"rev":74652300,"nShare":26.596516690856312,"revShare":35.16527878400187,"aov":199605.08021390374,"perMin":1202.1304347826087,"free":359,"freeRate":48.97680763983629,"pax":32.70941336971351,"avgMin":148.77216916780355},{"name":"IR룸","n":480,"rev":43619000,"nShare":17.41654571843251,"revShare":20.5469127579375,"aov":98462.7539503386,"perMin":526.2275304620581,"free":37,"freeRate":7.708333333333333,"pax":12.275,"avgMin":181.9375},{"name":"컴팩트 미팅룸","n":137,"rev":5331800,"nShare":4.970972423802612,"revShare":2.511566735660404,"aov":39204.41176470588,"perMin":228.44044558697516,"free":1,"freeRate":0.7299270072992701,"pax":6.7299270072992705,"avgMin":170.8029197080292},{"name":"포커스룸","n":99,"rev":1373600,"nShare":3.5921625544267055,"revShare":0.6470400367799113,"aov":14016.326530612245,"perMin":102.4310216256525,"free":1,"freeRate":1.0101010101010102,"pax":2.0,"avgMin":136.66666666666666},{"name":"프리미엄 라운지","n":95,"rev":14888000,"nShare":3.447024673439768,"revShare":7.013054795849824,"aov":286307.6923076923,"perMin":1575.4497354497355,"free":43,"freeRate":45.26315789473684,"pax":30.0,"avgMin":182.52631578947367},{"name":"이벤트홀","n":49,"rev":18438000,"nShare":1.7779390420899854,"revShare":8.685297173957487,"aov":512166.6666666667,"perMin":2251.2820512820513,"free":13,"freeRate":26.53061224489796,"pax":75.3061224489796,"avgMin":215.51020408163265},{"name":"스튜디오","n":8,"rev":0,"nShare":0.29027576197387517,"revShare":0.0,"aov":0.0,"perMin":0.0,"free":8,"freeRate":100.0,"pax":4.0,"avgMin":135.0}],"heat":[[3.0,47.5,66.5,69.5,56.0,67.5,146.5,141.0,116.0,76.5,50.0,44.5,29.5,11.0,3.0],[27.0,109.5,142.0,142.5,122.5,136.0,203.5,209.0,171.5,111.5,44.0,26.5,21.0,9.5,1.5],[8.5,64.5,119.0,121.0,91.5,119.5,180.5,210.5,200.5,136.0,58.0,50.0,39.0,14.5,1.0],[2.5,76.5,139.5,156.0,116.5,131.5,193.0,209.5,188.0,120.5,58.5,58.0,45.5,21.0,2.5],[4.5,76.5,136.5,148.5,108.0,144.5,200.5,219.5,174.0,113.5,57.5,44.5,26.0,11.0,3.5],[2.0,20.0,34.0,42.0,43.5,43.5,65.0,66.5,59.0,32.5,12.0,14.5,12.0,5.0,0.5],[0,3.0,13.5,23.5,22.5,20.5,38.0,43.0,45.5,27.5,14.5,18.0,14.0,4.0,1.0]],"heatHours":[8,9,10,11,12,13,14,15,16,17,18,19,20,21,22],"dow":[{"d":"월","n":363,"rev":23297400,"aov":87256.17977528089,"freeRate":26.446280991735538,"hours":929.0},{"d":"화","n":521,"rev":37891000,"aov":88530.3738317757,"freeRate":17.850287907869482,"hours":1480.0},{"d":"수","n":523,"rev":39091200,"aov":95811.76470588235,"freeRate":21.988527724665392,"hours":1414.0},{"d":"목","n":532,"rev":43817800,"aov":100730.57471264368,"freeRate":18.23308270676692,"hours":1522.0},{"d":"금","n":533,"rev":41346400,"aov":97977.25118483412,"freeRate":20.825515947467167,"hours":1470.5},{"d":"토","n":169,"rev":18557000,"aov":124543.62416107382,"freeRate":11.834319526627219,"hours":452.0},{"d":"일","n":115,"rev":8289000,"aov":77467.28971962616,"freeRate":6.956521739130435,"hours":289.5}],"byHour":[{"h":7,"n":5,"rev":983000},{"h":8,"n":54,"rev":7065000},{"h":9,"n":420,"rev":49216300},{"h":10,"n":283,"rev":21186500},{"h":11,"n":148,"rev":6345900},{"h":12,"n":163,"rev":17424700},{"h":13,"n":341,"rev":29164000},{"h":14,"n":467,"rev":30916900},{"h":15,"n":271,"rev":14791400},{"h":16,"n":206,"rev":11684000},{"h":17,"n":113,"rev":6837600},{"h":18,"n":176,"rev":11785500},{"h":19,"n":80,"rev":4118400},{"h":20,"n":21,"rev":614000},{"h":21,"n":5,"rev":137600},{"h":22,"n":1,"rev":0}],"lead":[{"b":"당일","n":381,"rev":11503200.0,"share":13.824383164005805},{"b":"1일","n":415,"rev":18535800.0,"share":15.058055152394775},{"b":"2–3일","n":443,"rev":25905600.0,"share":16.074020319303337},{"b":"4–7일","n":514,"rev":34060200.0,"share":18.65021770682148},{"b":"8–14일","n":390,"rev":39121000.0,"share":14.150943396226415},{"b":"15–30일","n":390,"rev":48810000.0,"share":14.150943396226415},{"b":"31일+","n":223,"rev":34354000.0,"share":8.091436865021771}],"leadStat":{"mean":9.93577648766328,"median":5,"sameDay":28.88243831640058},"channel":[{"name":"홈페이지","n":1381,"rev":113268500,"aov":82557.21574344023,"freeRate":0.6517016654598118,"lead":3,"avgMin":172.39681390296886,"pax":9.868935553946416,"revShare":53.35560163512331,"monthly":[184,186,215,200,151,182,263]},{"name":"관리자 수기등록","n":1375,"rev":99021300,"aov":117323.81516587677,"freeRate":38.61818181818182,"lead":7,"avgMin":156.6109090909091,"pax":23.357818181818182,"revShare":46.64439836487669,"monthly":[159,126,207,233,211,222,217]}],"cohort":[{"b":"1회","cust":1038,"custShare":75.71115973741794,"n":1038,"rev":86824600,"revShare":40.899091713308884},{"b":"2–3회","cust":224,"custShare":16.338439095550694,"n":502,"rev":47052200,"revShare":22.164136006534463},{"b":"4–9회","cust":86,"custShare":6.272793581327498,"n":501,"rev":32242600,"revShare":15.188011859260312},{"b":"10회 이상","cust":23,"custShare":1.6776075857038657,"n":715,"rev":46170400,"revShare":21.74876042089634}],"pay":[{"name":"홈페이지결제","n":1324,"rev":104397500,"free":1},{"name":"신용카드-링크","n":555,"rev":62719200,"free":5},{"name":"기타","n":358,"rev":0,"free":358},{"name":"신용카드-현장","n":344,"rev":42184100,"free":19},{"name":"무료","n":157,"rev":0,"free":157},{"name":"계좌입금","n":17,"rev":2867000,"free":0},{"name":"카드결제","n":1,"rev":122000,"free":0}],"free":{"n":540,"hours":1453.0,"byProduct":[{"name":"세미나룸","n":359},{"name":"일반 미팅룸","n":78},{"name":"프리미엄 라운지","n":43},{"name":"IR룸","n":37},{"name":"이벤트홀","n":13},{"name":"스튜디오","n":8},{"name":"컴팩트 미팅룸","n":1},{"name":"포커스룸","n":1}],"byBranch":[{"name":"A지점","n":107},{"name":"B지점","n":81},{"name":"AE지점","n":73},{"name":"D지점","n":50},{"name":"Q지점","n":47},{"name":"F지점","n":44},{"name":"AD지점","n":29},{"name":"G지점","n":19}],"byChannel":[{"name":"관리자 수기등록","n":531},{"name":"홈페이지","n":9}],"byPay":[{"name":"기타","n":358},{"name":"무료","n":157},{"name":"신용카드-현장","n":19},{"name":"신용카드-링크","n":5},{"name":"홈페이지결제","n":1}]},"topRooms":[{"branch":"A지점","room":"세미나룸 1","region":"1권역","n":199,"rev":32339000.0,"hours":582.5},{"branch":"A지점","room":"프리미엄 라운지 1","region":"1권역","n":95,"rev":14888000.0,"hours":289.0},{"branch":"C지점","room":"이벤트홀 1","region":"1권역","n":26,"rev":11738000.0,"hours":101.0},{"branch":"B지점","room":"세미나룸 1","region":"2권역","n":130,"rev":11730000.0,"hours":266.0},{"branch":"A지점","room":"IR룸 1","region":"1권역","n":98,"rev":11440000.0,"hours":270.0},{"branch":"G지점","room":"세미나룸 1","region":"1권역","n":85,"rev":8018000.0,"hours":213.5},{"branch":"E지점","room":"IR룸 1","region":"2권역","n":75,"rev":6840000.0,"hours":257.0},{"branch":"K지점","room":"IR룸 1","region":"2권역","n":55,"rev":5301000.0,"hours":194.5},{"branch":"D지점","room":"세미나룸 1","region":"2권역","n":61,"rev":4881000.0,"hours":159.0},{"branch":"H지점","room":"세미나룸 1","region":"2권역","n":28,"rev":4398000.0,"hours":110.0},{"branch":"I지점","room":"세미나룸 1","region":"5권역","n":25,"rev":3872000.0,"hours":66.5},{"branch":"Q지점","room":"세미나룸 1","region":"2권역","n":64,"rev":3853300.0,"hours":170.0}],"purpose":{"total":704,"items":[{"name":"회의","n":582},{"name":"컨퍼런스/타운홀","n":29},{"name":"화상회의","n":29},{"name":"면접","n":23},{"name":"강의","n":17},{"name":"기타","n":13},{"name":"모임","n":11}]},"duration":[{"m":30,"n":99,"share":3.5921625544267055},{"m":60,"n":206,"share":7.4746008708272855},{"m":90,"n":108,"share":3.918722786647315},{"m":120,"n":1201,"share":43.57764876632801},{"m":150,"n":192,"share":6.966618287373004},{"m":180,"n":377,"share":13.679245283018869},{"m":210,"n":71,"share":2.576197387518142},{"m":240,"n":190,"share":6.894049346879536},{"m":300,"n":72,"share":2.6124818577648767},{"m":360,"n":38,"share":1.3788098693759072},{"m":480,"n":33,"share":1.197387518142235},{"m":540,"n":67,"share":2.431059506531205}],"wk":[{"name":"평일","n":2472,"rev":185443800,"aov":94614.1836734694,"share":89.69521044992743,"revShare":87.35407918797794},{"name":"주말","n":284,"rev":26846000,"aov":104867.1875,"share":10.304789550072568,"revShare":12.645920812022057}],"brand":{"name":"OO공유오피스","masked":true}};</script>
+<script>
+(function () {
+  "use strict";
+  var D = window.__DATA__;
+
+  /* ══════════ format ══════════ */
+  function nf(v, d) { d = d || 0; return Number(v).toLocaleString("ko-KR", { minimumFractionDigits: d, maximumFractionDigits: d }); }
+  function won(v) {
+    v = Math.round(v);
+    if (Math.abs(v) >= 1e8) return (v / 1e8).toFixed(2) + "억";
+    if (Math.abs(v) >= 1e4) return nf(v / 1e4) + "만";
+    return nf(v);
+  }
+  function wonFull(v) { return nf(Math.round(v)) + "원"; }
+  function pct(v, d) { d = d === undefined ? 1 : d; return Number(v).toFixed(d) + "%"; }
+  function sgn(v, d) { d = d === undefined ? 1 : d; return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(d) + "%"; }
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function hm(m) { var h = Math.floor(m / 60), mm = Math.round(m % 60); return h + "시간" + (mm ? " " + mm + "분" : ""); }
+  function ticks(max, count) {
+    count = count || 4;
+    if (!(max > 0)) return [0, 1];
+    var raw = max / count, mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), n = raw / mag;
+    var step = (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * mag;
+    var out = [], v = 0;
+    /* 마지막 눈금은 반드시 데이터 최댓값 이상 — 그렇지 않으면 막대가 플롯을 넘친다 */
+    while (v < max - step * 1e-9) { out.push(v); v += step; }
+    out.push(v);
+    return out;
+  }
+  var wonTick = function (t) { return t === 0 ? "0" : t >= 1e8 ? (t / 1e8).toFixed(t % 1e8 ? 1 : 0) + "억" : nf(t / 1e4) + "만"; };
+
+  /* ══════════ svg primitives ══════════ */
+  function barR(x, y, w, h, r) {
+    r = Math.min(r, Math.max(w, 0.1), h / 2);
+    if (w <= 0.6) return "M" + x + "," + y + "h0.6v" + h + "h-0.6z";
+    return "M" + x + "," + y + "H" + (x + w - r) + "a" + r + "," + r + " 0 0 1 " + r + "," + r +
+      "V" + (y + h - r) + "a" + r + "," + r + " 0 0 1 " + (-r) + "," + r + "H" + x + "z";
+  }
+  function colR(x, y, w, h, r) {
+    r = Math.min(r, w / 2, Math.max(h, 0.1));
+    if (h <= 0.6) return "M" + x + "," + (y + h) + "h" + w + "v-0.6h" + (-w) + "z";
+    return "M" + x + "," + (y + h) + "V" + (y + r) + "a" + r + "," + r + " 0 0 1 " + r + "," + (-r) +
+      "H" + (x + w - r) + "a" + r + "," + r + " 0 0 1 " + r + "," + r + "V" + (y + h) + "z";
+  }
+  function SVG(w, h, inner, extra) {
+    return '<svg viewBox="0 0 ' + w + " " + h + '" width="' + w + '" height="' + h +
+      '" role="img" style="width:100%;height:auto"' + (extra || "") + ">" + inner + "</svg>";
+  }
+  function T(x, y, cls, txt, anchor) {
+    return '<text x="' + x + '" y="' + y + '" class="' + cls + '"' + (anchor ? ' text-anchor="' + anchor + '"' : "") + ">" + txt + "</text>";
+  }
+  function tipAttr(s) { return ' data-tip="' + esc(s) + '"'; }
+
+  /* ══════════ generic charts ══════════ */
+
+  function barsH(w, rows, o) {
+    o = o || {};
+    var L = o.labelW || Math.min(150, Math.max(80, Math.round(w * 0.3)));
+    var VW = o.valW || 70, BH = o.barH || 15, GAP = o.gap || 11;
+    var area = Math.max(30, w - L - VW);
+    var max = o.max || Math.max.apply(null, rows.map(function (r) { return r.v; })) || 1;
+    var h = rows.length * (BH + GAP) - GAP + 4, s = "";
+    rows.forEach(function (r, i) {
+      var y = i * (BH + GAP), bw = max > 0 ? Math.max(0, r.v / max * area) : 0;
+      s += T(L - 8, y + BH - 3, r.hi ? "cat-hi" : "cat", esc(r.k), "end");
+      s += '<path d="' + barR(L, y, bw, BH, 4) + '" class="' + (r.cls || "mk1") + '"/>';
+      s += T(L + bw + 7, y + BH - 3, r.hi ? "val" : "val-m", esc(r.f));
+      s += '<rect x="0" y="' + (y - GAP / 2) + '" width="' + w + '" height="' + (BH + GAP) + '" class="hit"' + tipAttr(r.tip || (r.k + " · " + r.f)) + "/>";
+    });
+    return SVG(w, h, s);
+  }
+
+  function colsV(w, rows, o) {
+    o = o || {};
+    var PH = o.h || 146, PAD_T = o.padT || 20, AX = o.ax || 30, PAD_L = o.padL === undefined ? 42 : o.padL;
+    var area = Math.max(40, w - PAD_L - 6);
+    var vals = rows.map(function (r) { return r.v; });
+    var tk = ticks(Math.max.apply(null, vals) || 1, 3), max = tk[tk.length - 1];
+    var band = area / rows.length, bw = Math.min(o.barW || 26, band * 0.6);
+    var s = "";
+    tk.forEach(function (t) {
+      var y = PAD_T + PH - t / max * PH;
+      s += '<line x1="' + PAD_L + '" y1="' + y + '" x2="' + (PAD_L + area) + '" y2="' + y + '" class="' + (t === 0 ? "axis-l" : "grid-l") + '"/>';
+      if (PAD_L > 8) s += T(PAD_L - 7, y + 3.5, "tick", o.tickFmt ? o.tickFmt(t) : nf(t), "end");
+    });
+    var maxV = Math.max.apply(null, vals);
+    rows.forEach(function (r, i) {
+      var cx = PAD_L + band * i + band / 2, x = cx - bw / 2;
+      var bh = Math.max(0, r.v / max * PH), y = PAD_T + PH - bh;
+      var strong = i === 0 || i === rows.length - 1 || r.v === maxV || r.hi;
+      s += '<path d="' + colR(x, y, bw, bh, 4) + '" class="' + (r.cls || "mk1") + '"/>';
+      if (r.sub) s += T(cx, y - 6, r.subCls || "val-m", esc(r.sub), "middle");
+      s += T(cx, y - (r.sub ? 19 : 6), strong ? "val" : "val-m", esc(r.f), "middle");
+      s += T(cx, PAD_T + PH + 15, "cat", esc(r.k), "middle");
+      s += '<rect x="' + (PAD_L + band * i) + '" y="' + PAD_T + '" width="' + band + '" height="' + PH + '" class="hit"' + tipAttr(r.tip || (r.k + " · " + r.f)) + "/>";
+    });
+    return SVG(w, PAD_T + PH + AX, s);
+  }
+
+  function lineC(w, rows, o) {
+    o = o || {};
+    var PH = o.h || 146, PAD_T = 22, AX = 30, PAD_L = 46;
+    var area = Math.max(40, w - PAD_L - 16);
+    var vals = rows.map(function (r) { return r.v; });
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), span = hi - lo || hi || 1;
+    lo -= span * 0.5; hi += span * 0.35;
+    var X = function (i) { return PAD_L + area * i / (rows.length - 1); };
+    var Y = function (v) { return PAD_T + PH - (v - lo) / (hi - lo) * PH; };
+    var s = "";
+    [lo + (hi - lo) * 0.06, (lo + hi) / 2, hi - (hi - lo) * 0.06].forEach(function (t) {
+      var y = Y(t);
+      s += '<line x1="' + PAD_L + '" y1="' + y + '" x2="' + (PAD_L + area) + '" y2="' + y + '" class="grid-l"/>';
+      s += T(PAD_L - 7, y + 3.5, "tick", o.tickFmt ? o.tickFmt(t) : nf(t), "end");
+    });
+    var dl = rows.map(function (r, i) { return (i ? "L" : "M") + X(i) + "," + Y(r.v); }).join("");
+    s += '<path d="' + dl + "L" + X(rows.length - 1) + "," + (PAD_T + PH) + "L" + X(0) + "," + (PAD_T + PH) + 'Z" class="ar1"/>';
+    s += '<path d="' + dl + '" class="ln1"/>';
+    rows.forEach(function (r, i) {
+      var x = X(i), y = Y(r.v), strong = i === 0 || i === rows.length - 1;
+      s += '<circle cx="' + x + '" cy="' + y + '" r="4.5" class="mk1 ring"/>';
+      if (strong) s += T(x, y - 12, "val", esc(r.f), i === 0 ? "start" : "end");
+      s += T(x, PAD_T + PH + 15, "cat", esc(r.k), "middle");
+      s += '<rect x="' + (x - area / rows.length / 2) + '" y="' + PAD_T + '" width="' + (area / rows.length) + '" height="' + PH + '" class="hit"' + tipAttr(r.tip) + "/>";
+    });
+    return SVG(w, PAD_T + PH + AX, s);
+  }
+
+  /* absolute stacked columns */
+  function stackCols(w, rows, keys, o) {
+    o = o || {};
+    var PH = o.h || 170, PAD_T = 18, AX = 30, PAD_L = 46;
+    var area = Math.max(40, w - PAD_L - 6), band = area / rows.length;
+    var bw = Math.min(o.barW || 40, band * 0.68);
+    var tot = rows.map(function (r) { return keys.reduce(function (a, k) { return a + (r.vals[k] || 0); }, 0); });
+    var tk = ticks(Math.max.apply(null, tot), 3), max = tk[tk.length - 1], s = "";
+    tk.forEach(function (t) {
+      var y = PAD_T + PH - t / max * PH;
+      s += '<line x1="' + PAD_L + '" y1="' + y + '" x2="' + (PAD_L + area) + '" y2="' + y + '" class="' + (t === 0 ? "axis-l" : "grid-l") + '"/>';
+      s += T(PAD_L - 7, y + 3.5, "tick", o.tickFmt ? o.tickFmt(t) : nf(t), "end");
+    });
+    rows.forEach(function (r, i) {
+      var cx = PAD_L + band * i + band / 2, x = cx - bw / 2, acc = 0;
+      keys.forEach(function (k, j) {
+        var v = r.vals[k] || 0, hgt = v / max * PH;
+        if (hgt <= 0) return;
+        var y = PAD_T + PH - acc - hgt;
+        var top = acc + hgt >= tot[i] / max * PH - 0.01;
+        s += (top ? '<path d="' + colR(x, y, bw, Math.max(0, hgt - 1), 4) + '"'
+                  : '<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + Math.max(0, hgt - 2) + '"') +
+          ' class="' + o.cls[j] + '"' + tipAttr(r.k + " · " + k + "\n" + wonFull(v) + " (" + pct(v / tot[i] * 100) + ")") + "/>";
+        acc += hgt;
+      });
+      s += T(cx, PAD_T + PH - acc - 7, "val", esc(o.totFmt ? o.totFmt(tot[i]) : nf(tot[i])), "middle");
+      s += T(cx, PAD_T + PH + 15, "cat", esc(r.k), "middle");
+    });
+    return SVG(w, PAD_T + PH + AX, s);
+  }
+
+  /* 100% stacked columns */
+  function stack100(w, rows, keys, o) {
+    o = o || {};
+    var PH = o.h || 170, PAD_T = 14, AX = 30, PAD_L = 34;
+    var area = Math.max(40, w - PAD_L - 6), band = area / rows.length;
+    var bw = Math.min(o.barW || 36, band * 0.7), s = "";
+    [0, 25, 50, 75, 100].forEach(function (t) {
+      var y = PAD_T + PH - t / 100 * PH;
+      s += '<line x1="' + PAD_L + '" y1="' + y + '" x2="' + (PAD_L + area) + '" y2="' + y + '" class="' + (t === 0 ? "axis-l" : "grid-l") + '"/>';
+      s += T(PAD_L - 7, y + 3.5, "tick", t + "%", "end");
+    });
+    rows.forEach(function (r, i) {
+      var cx = PAD_L + band * i + band / 2, x = cx - bw / 2;
+      var tot = keys.reduce(function (a, k) { return a + (r.vals[k] || 0); }, 0) || 1, acc = 0;
+      keys.forEach(function (k, j) {
+        var share = (r.vals[k] || 0) / tot * 100, hgt = share / 100 * PH;
+        if (hgt <= 0) return;
+        var y = PAD_T + PH - acc - hgt, top = acc + hgt >= PH - 0.01;
+        s += (top ? '<path d="' + colR(x, y, bw, Math.max(0, hgt - 1), 4) + '"'
+                  : '<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + Math.max(0, hgt - 2) + '"') +
+          ' class="' + o.cls[j] + '"' + tipAttr(r.k + " · " + k + "\n" + pct(share) + " · " + wonFull(r.vals[k] || 0)) + "/>";
+        if (hgt > 22 && bw > 26) s += T(cx, y + hgt / 2 + 4, j < 3 ? "on-fill" : "on-fill-d", Math.round(share) + "%", "middle");
+        acc += hgt;
+      });
+      s += T(cx, PAD_T + PH + 15, "cat", esc(r.k), "middle");
+    });
+    return SVG(w, PAD_T + PH + AX, s);
+  }
+
+  /* horizontal stacked bars (counts) */
+  function stackH(w, rows, o) {
+    o = o || {};
+    var L = Math.min(134, Math.max(98, Math.round(w * 0.27))), VW = 104, BH = 16, GAP = 12;
+    var area = Math.max(40, w - L - VW);
+    var max = Math.max.apply(null, rows.map(function (r) { return r.a + r.b; })) || 1;
+    var s = "";
+    rows.forEach(function (r, i) {
+      var y = i * (BH + GAP), wa = r.a / max * area, wb = r.b / max * area;
+      s += T(L - 8, y + BH - 4, "cat", esc(r.k), "end");
+      if (wb > 0.6) {
+        s += '<path d="' + barR(L + wa, y, wb, BH, 4) + '" class="mk2"' + tipAttr(r.k + " · 무상 " + nf(r.b) + "건") + "/>";
+        s += '<rect x="' + L + '" y="' + y + '" width="' + Math.max(0, wa - 2) + '" height="' + BH + '" class="mk1"' + tipAttr(r.k + " · 유료 " + nf(r.a) + "건") + "/>";
+      } else {
+        s += '<path d="' + barR(L, y, wa, BH, 4) + '" class="mk1"' + tipAttr(r.k + " · 유료 " + nf(r.a) + "건") + "/>";
+      }
+      s += T(L + wa + wb + 8, y + BH - 4, "val", esc(r.f));
+      s += '<rect x="0" y="' + (y - GAP / 2) + '" width="' + L + '" height="' + (BH + GAP) + '" class="hit"' + tipAttr(r.tip) + "/>";
+    });
+    return SVG(w, rows.length * (BH + GAP) - GAP + 4, s);
+  }
+
+  function dumbbell(w, rows) {
+    var L = Math.min(126, Math.max(96, Math.round(w * 0.22))), VW = w < 430 ? 100 : 118;
+    var area = Math.max(40, w - L - VW), RH = 29;
+    var max = Math.max.apply(null, rows.map(function (r) { return Math.max(r.a, r.b); })) || 1;
+    var s = "";
+    rows.forEach(function (r, i) {
+      var y = i * RH + RH / 2, xa = L + r.a / max * area, xb = L + r.b / max * area;
+      s += T(L - 8, y + 4, "cat", esc(r.k), "end");
+      s += '<line x1="' + L + '" y1="' + y + '" x2="' + (L + area) + '" y2="' + y + '" class="grid-l"/>';
+      s += '<line x1="' + Math.min(xa, xb) + '" y1="' + y + '" x2="' + Math.max(xa, xb) + '" y2="' + y + '" stroke="var(--sec)" stroke-width="1.5" opacity=".3"/>';
+      s += '<circle cx="' + xa + '" cy="' + y + '" r="5" class="mk2 ring"/>';
+      s += '<circle cx="' + xb + '" cy="' + y + '" r="5" class="mk1 ring"/>';
+      s += T(L + area + 10, y + 4, "val", esc(r.f));
+      s += '<rect x="0" y="' + (i * RH) + '" width="' + w + '" height="' + RH + '" class="hit"' + tipAttr(r.tip) + "/>";
+    });
+    return SVG(w, rows.length * RH + 6, s);
+  }
+
+  function groupCols(w, rows) {
+    var PH = 152, PAD_T = 22, AX = 34, PAD_L = 36;
+    var area = Math.max(40, w - PAD_L - 6), band = area / rows.length;
+    var bw = Math.min(22, band * 0.29), s = "";
+    var tk = ticks(Math.max.apply(null, rows.map(function (r) { return Math.max(r.a, r.b); })), 3), top = tk[tk.length - 1];
+    tk.forEach(function (t) {
+      var y = PAD_T + PH - t / top * PH;
+      s += '<line x1="' + PAD_L + '" y1="' + y + '" x2="' + (PAD_L + area) + '" y2="' + y + '" class="' + (t === 0 ? "axis-l" : "grid-l") + '"/>';
+      s += T(PAD_L - 7, y + 3.5, "tick", t + "%", "end");
+    });
+    rows.forEach(function (r, i) {
+      var cx = PAD_L + band * i + band / 2, xa = cx - bw - 1, xb = cx + 1;
+      var ha = r.a / top * PH, hb = r.b / top * PH;
+      s += '<path d="' + colR(xa, PAD_T + PH - ha, bw, ha, 4) + '" class="mk2"/>';
+      s += '<path d="' + colR(xb, PAD_T + PH - hb, bw, hb, 4) + '" class="mk1"/>';
+      s += T(xa + bw / 2, PAD_T + PH - ha - 6, "val-m", pct(r.a, 0), "middle");
+      s += T(xb + bw / 2, PAD_T + PH - hb - 6, "val", pct(r.b, 0), "middle");
+      s += T(cx, PAD_T + PH + 16, "cat", esc(r.k), "middle");
+      if (r.k2) s += T(cx, PAD_T + PH + 28, "tick", esc(r.k2), "middle");
+      s += '<rect x="' + (PAD_L + band * i) + '" y="' + PAD_T + '" width="' + band + '" height="' + PH + '" class="hit"' + tipAttr(r.tip) + "/>";
+    });
+    return SVG(w, PAD_T + PH + AX, s);
+  }
+
+  var CHAN = ["", ""];
+  function profile(w, rows) {
+    var L = Math.min(126, Math.max(102, Math.round(w * 0.3))), VW = 78;
+    var area = Math.max(30, w - L - VW), RH = 40, BH = 9, s = "";
+    rows.forEach(function (r, i) {
+      var y = i * RH, mx = Math.max(r.a, r.b) || 1;
+      s += T(L - 9, y + 15, "cat", esc(r.k), "end");
+      s += '<path d="' + barR(L, y + 4, r.a / mx * area, BH, 3) + '" class="mk1"/>';
+      s += T(L + r.a / mx * area + 7, y + 12, "val-m", esc(r.fa));
+      s += '<path d="' + barR(L, y + 18, r.b / mx * area, BH, 3) + '" class="mk2"/>';
+      s += T(L + r.b / mx * area + 7, y + 26, "val-m", esc(r.fb));
+      s += '<line x1="0" y1="' + (y + RH - 5) + '" x2="' + w + '" y2="' + (y + RH - 5) + '" class="grid-l"/>';
+      s += '<rect x="0" y="' + y + '" width="' + w + '" height="' + RH + '" class="hit"' + tipAttr(r.k + "\n" + CHAN[0] + " " + r.fa + " / " + CHAN[1] + " " + r.fb) + "/>";
+    });
+    return SVG(w, rows.length * RH + 2, s);
+  }
+
+  function heatmap(w, grid, rowLabels, colLabels) {
+    var LW = 26, TH = 18;
+    var cw = Math.max(12, (w - LW) / colLabels.length);
+    var ch = Math.min(30, Math.max(16, cw * 0.84));
+    var max = 0;
+    grid.forEach(function (r) { r.forEach(function (v) { if (v > max) max = v; }); });
+    var s = "";
+    colLabels.forEach(function (c, j) {
+      if (cw < 26 && j % 2) return;
+      s += T(LW + cw * j + (cw - 2) / 2, 11, "tick", c, "middle");
+    });
+    grid.forEach(function (row, i) {
+      s += T(LW - 8, TH + ch * i + ch / 2 + 4, "cat", rowLabels[i], "end");
+      row.forEach(function (v, j) {
+        var t = max > 0 ? v / max : 0;
+        var k = v === 0 ? "hz" : t < .14 ? "hc1" : t < .3 ? "hc2" : t < .46 ? "hc3" : t < .63 ? "hc4" : t < .8 ? "hc5" : "hc6";
+        s += '<rect x="' + (LW + cw * j) + '" y="' + (TH + ch * i) + '" width="' + (cw - 2) + '" height="' + (ch - 2) +
+          '" rx="2" class="' + k + '"' + tipAttr(rowLabels[i] + "요일 " + colLabels[j] + "시\n" + nf(v) + " room-hours") + "/>";
+        if (t >= .8 && cw >= 24) s += T(LW + cw * j + (cw - 2) / 2, TH + ch * i + ch / 2 + 1.5, "on-fill", Math.round(v), "middle");
+      });
+    });
+    var ly = TH + ch * grid.length + 15, sw = 21;
+    s += T(LW - 8, ly + 8, "tick", "적음", "end");
+    ["hz", "hc1", "hc2", "hc3", "hc4", "hc5", "hc6"].forEach(function (k, i) {
+      s += '<rect x="' + (LW + i * (sw + 2)) + '" y="' + ly + '" width="' + sw + '" height="9" rx="2" class="' + k + '"/>';
+    });
+    s += T(LW + 7 * (sw + 2) + 4, ly + 8, "tick", "많음 · 최대 " + Math.round(max) + " room-hours");
+    return SVG(w, ly + 24, s);
+  }
+
+  /* ══════════ donut ══════════ */
+  function donut(w, items, o) {
+    o = o || {};
+    var size = Math.min(w, o.max || 250);
+    var cx = w / 2, cy = size / 2 + 4, R = size / 2 - 6, ri = R * 0.615;
+    var tot = items.reduce(function (a, b) { return a + b.v; }, 0) || 1;
+    var ang = -Math.PI / 2, s = "";
+    items.forEach(function (it, i) {
+      var frac = it.v / tot, a0 = ang, a1 = ang + frac * Math.PI * 2;
+      ang = a1;
+      if (frac <= 0) return;
+      var laf = frac > 0.5 ? 1 : 0;
+      var p = function (r, a) { return (cx + r * Math.cos(a)).toFixed(2) + "," + (cy + r * Math.sin(a)).toFixed(2); };
+      var d = "M" + p(R, a0) + "A" + R + "," + R + " 0 " + laf + ",1 " + p(R, a1) +
+        "L" + p(ri, a1) + "A" + ri + "," + ri + " 0 " + laf + ",0 " + p(ri, a0) + "Z";
+      s += '<path d="' + d + '" class="seg ' + it.cls + ' gap-ring" data-seg="' + i + '" data-key="' + esc(it.k) + '"' +
+        tipAttr(it.k + "\n" + wonFull(it.v) + " · " + pct(frac * 100)) + "/>";
+    });
+    s += '<g class="dcenter" style="pointer-events:none">' +
+      '<text x="' + cx + '" y="' + (cy - 8) + '" text-anchor="middle" class="cat" style="font-size:12px">' + esc(o.centerTop || "전체") + "</text>" +
+      '<text x="' + cx + '" y="' + (cy + 14) + '" text-anchor="middle" style="font-size:21px;font-weight:700;letter-spacing:-.03em;fill:var(--ink)">' + esc(o.centerMain || won(tot)) + "</text>" +
+      T(cx, cy + 30, "tick", esc(o.centerSub || "100%"), "middle") + "</g>";
+    var legend = items.map(function (it) {
+      return '<span data-key="' + esc(it.k) + '"><i class="sw ' + it.swCls + '"></i>' + esc(it.k) +
+        ' <b style="color:var(--ink);font-weight:600;margin-left:2px">' + pct(it.v / tot * 100) + "</b></span>";
+    }).join("");
+    return SVG(w, size + 12, s) + '<div class="lg" style="margin-top:10px">' + legend + "</div>";
+  }
+
+  /* ══════════ treemap (squarified) ══════════ */
+  function squarify(nodes, X, Y, W, H) {
+    var out = [];
+    var total = nodes.reduce(function (a, b) { return a + b.v; }, 0);
+    if (total <= 0) return out;
+    var scaled = nodes.map(function (n) { return { d: n, a: n.v / total * (W * H) }; });
+    (function layout(ns, x, y, w, h) {
+      if (!ns.length || w <= 0 || h <= 0) return;
+      if (ns.length === 1) { out.push({ d: ns[0].d, x: x, y: y, w: w, h: h }); return; }
+      var short = Math.min(w, h), row = [], best = Infinity, i = 0;
+      while (i < ns.length) {
+        row.push(ns[i]);
+        var sum = row.reduce(function (a, b) { return a + b.a; }, 0);
+        var mx = Math.max.apply(null, row.map(function (n) { return n.a; }));
+        var mn = Math.min.apply(null, row.map(function (n) { return n.a; }));
+        var ratio = Math.max(short * short * mx / (sum * sum), sum * sum / (short * short * mn));
+        if (ratio > best) { row.pop(); break; }
+        best = ratio; i++;
+      }
+      var sum2 = row.reduce(function (a, b) { return a + b.a; }, 0);
+      if (w >= h) {
+        var rw = sum2 / h, cy = y;
+        row.forEach(function (n) { var nh = n.a / rw; out.push({ d: n.d, x: x, y: cy, w: rw, h: nh }); cy += nh; });
+        layout(ns.slice(row.length), x + rw, y, w - rw, h);
+      } else {
+        var rh = sum2 / w, cx = x;
+        row.forEach(function (n) { var nw = n.a / rh; out.push({ d: n.d, x: cx, y: y, w: nw, h: rh }); cx += nw; });
+        layout(ns.slice(row.length), x, y + rh, w, h - rh);
+      }
+    })(scaled, X, Y, W, H);
+    return out;
+  }
+
+  function treemap(w, items, o) {
+    o = o || {};
+    var H = o.h || 300;
+    var pos = squarify(items.slice().sort(function (a, b) { return b.v - a.v; }), 0, 0, w, H);
+    var tot = items.reduce(function (a, b) { return a + b.v; }, 0) || 1;
+    var s = "";
+    pos.forEach(function (c) {
+      var d = c.d, cw = Math.max(0, c.w - 2), chh = Math.max(0, c.h - 2);
+      s += '<rect x="' + c.x.toFixed(2) + '" y="' + c.y.toFixed(2) + '" width="' + cw.toFixed(2) + '" height="' + chh.toFixed(2) +
+        '" rx="2" class="cell ' + d.cls + '" data-key="' + esc(d.k) + '" data-group="' + esc(d.group) + '"' +
+        tipAttr(d.k + " · " + d.group + "\n" + wonFull(d.v) + " (" + pct(d.v / tot * 100) + ")\n" + nf(d.n) + "건 · 룸 " + d.rooms + "개") + "/>";
+      if (cw > 62 && chh > 30) {
+        s += '<text x="' + (c.x + 7) + '" y="' + (c.y + 17) + '" class="' + (d.light ? "on-fill-d" : "on-fill") + '" style="pointer-events:none">' + esc(d.k) + "</text>";
+        /* 밝은 셀 위 --sec(#57544C)는 대비 2.1:1로 부족 → --ink(5.0:1 이상) 사용 */
+        if (chh > 44) s += '<text x="' + (c.x + 7) + '" y="' + (c.y + 32) + '" style="pointer-events:none;font-size:10.5px;fill:' + (d.light ? "var(--ink)" : "rgba(255,255,255,.82)") + '">' + won(d.v) + "원</text>";
+      }
+    });
+    return SVG(w, H, s);
+  }
+
+  /* ══════════ small multiples ══════════ */
+  function sparkGrid(series) {
+    return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">' +
+      series.map(function (sr) {
+        var W = 200, PH = 56, PT = 6, AX = 16;
+        var mx = Math.max.apply(null, sr.vals) || 1;
+        var X = function (i) { return 2 + (W - 4) * i / (sr.vals.length - 1); };
+        var Y = function (v) { return PT + PH - v / mx * PH; };
+        var dl = sr.vals.map(function (v, i) { return (i ? "L" : "M") + X(i).toFixed(1) + "," + Y(v).toFixed(1); }).join("");
+        var g = '<path d="' + dl + "L" + X(sr.vals.length - 1) + "," + (PT + PH) + "L" + X(0) + "," + (PT + PH) + 'Z" class="ar1"/>' +
+          '<path d="' + dl + '" class="ln1"/>';
+        sr.vals.forEach(function (v, i) {
+          g += '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="' + (v === mx ? 4 : 2.6) + '" class="mk1 ring"' +
+            tipAttr(sr.name + " · " + D.meta.months[i] + "\n" + wonFull(v)) + "/>";
+        });
+        sr.vals.forEach(function (v, i) { if (i % 2 === 0 || i === sr.vals.length - 1) g += T(X(i), PT + PH + 12, "tick", D.meta.months[i].replace("월", ""), "middle"); });
+        return '<div><div style="display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-bottom:3px">' +
+          '<span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ink)"><i class="sw ' + sr.swCls + '"></i>' + esc(sr.name) + "</span>" +
+          '<span style="font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums">' + won(sr.total) + "원</span></div>" +
+          SVG(W, PT + PH + AX, g) + "</div>";
+      }).join("") + "</div>";
+  }
+
+  /* ══════════ data prep ══════════ */
+  var K = D.kpi, M = D.monthly, B = D.branches, P = D.products, R = D.regions;
+  var CH0 = D.meta.channels[0], CH1 = D.meta.channels[1];
+  CHAN[0] = CH0; CHAN[1] = CH1;
+  var BRAND = D.brand || { name: "", masked: false };
+  var RCLS = ["rg1", "rg2", "rg3", "rg4", "rg5", "rg6"];
+  var RSW = ["sw-r1", "sw-r2", "sw-r3", "sw-r4", "sw-r5", "sw-r6"];
+  var regIdx = {}, regInfo = {};
+  R.forEach(function (g, i) { regIdx[g.name] = i; regInfo[g.name] = g; });
+  var REGS = R.map(function (g) { return g.name; });
+
+  var revs = M.map(function (m) { return m.rev; });
+  var mean = revs.reduce(function (a, b) { return a + b; }, 0) / revs.length;
+  var sd = Math.sqrt(revs.reduce(function (a, b) { return a + (b - mean) * (b - mean); }, 0) / revs.length);
+  var cv = sd / mean * 100;
+  var maxM = M.reduce(function (a, b) { return b.rev > a.rev ? b : a; });
+  var minM = M.reduce(function (a, b) { return b.rev < a.rev ? b : a; });
+
+  var pByRev = P.slice().sort(function (a, b) { return b.rev - a.rev; });
+  var prodTop = pByRev.slice(0, 4).map(function (p) { return p.name; });
+  var prodKeys = prodTop.concat(["기타"]);
+
+  /* ══════════ interactive state ══════════ */
+  var state = { region: null };
+  var listeners = [];
+  function onFilter(fn) { listeners.push(fn); }
+  function setRegion(r) {
+    state.region = (state.region === r) ? null : r;
+    document.querySelectorAll("#regionFilter .fbtn").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.dataset.region === (state.region || "")));
+    });
+    listeners.forEach(function (f) { f(); });
+  }
+
+  /* ══════════ chart registry ══════════ */
+  var CH = {
+    mRev: {
+      draw: function (w) {
+        return colsV(w, M.map(function (m) {
+          return { k: m.label, v: m.rev, f: won(m.rev),
+            sub: m.mom === null ? "" : sgn(m.mom),
+            subCls: m.mom === null ? "val-m" : m.mom >= 0 ? "val-pos" : "val-neg",
+            tip: m.label + "\n매출 " + wonFull(m.rev) + "\n" + nf(m.n) + "건 · 유료 건단가 " + wonFull(m.aov) +
+              (m.mom === null ? "" : "\n전월 대비 " + sgn(m.mom)) };
+        }), { tickFmt: wonTick, h: 168, padT: 34, barW: 40 });
+      },
+      head: ["월", "매출", "MoM", "건수", "유료 건단가", "이용시간", "영업일"],
+      rows: M.map(function (m) { return [m.label, wonFull(m.rev), m.mom === null ? "–" : sgn(m.mom), nf(m.n), wonFull(m.aov), nf(m.hours) + "h", nf(m.activeDays) + "일"]; })
+    },
+    mRegion: {
+      draw: function (w) {
+        return stackCols(w, M.map(function (m) { return { k: m.label, vals: m.byRegion }; }), REGS,
+          { cls: RCLS, tickFmt: wonTick, totFmt: won, h: 176 });
+      },
+      head: ["월"].concat(REGS).concat(["합계"]),
+      rows: M.map(function (m) {
+        return [m.label].concat(REGS.map(function (g) { return won(m.byRegion[g]) + "원"; })).concat([won(m.rev) + "원"]);
+      })
+    },
+    mProduct: {
+      draw: function (w) {
+        var rows = D.monthlyProduct.map(function (mp) {
+          var vals = {}, etc = 0;
+          Object.keys(mp.vals).forEach(function (k) { if (prodTop.indexOf(k) < 0) etc += mp.vals[k]; });
+          prodTop.forEach(function (k) { vals[k] = mp.vals[k] || 0; });
+          vals["기타"] = etc;
+          return { k: mp.label, vals: vals };
+        });
+        return stack100(w, rows, prodKeys, { cls: RCLS, h: 176 });
+      },
+      head: ["월"].concat(prodKeys),
+      rows: D.monthlyProduct.map(function (mp) {
+        var tot = Object.keys(mp.vals).reduce(function (a, k) { return a + mp.vals[k]; }, 0) || 1;
+        var etc = 0;
+        Object.keys(mp.vals).forEach(function (k) { if (prodTop.indexOf(k) < 0) etc += mp.vals[k]; });
+        return [mp.label].concat(prodTop.map(function (k) { return pct((mp.vals[k] || 0) / tot * 100); })).concat([pct(etc / tot * 100)]);
+      })
+    },
+    mCnt: {
+      draw: function (w) {
+        return colsV(w, M.map(function (m) {
+          return { k: m.label, v: m.n, f: nf(m.n),
+            tip: m.label + "\n" + nf(m.n) + "건 (유료 " + nf(m.paid) + " / 무상 " + nf(m.free) + ")" };
+        }), { h: 132, padL: 34, barW: 26 });
+      },
+      head: ["월", "전체", "유료", "무상", "무상 비중"],
+      rows: M.map(function (m) { return [m.label, nf(m.n), nf(m.paid), nf(m.free), pct(m.freeRate)]; })
+    },
+    mAov: {
+      draw: function (w) {
+        return lineC(w, M.map(function (m) {
+          return { k: m.label, v: m.aov, f: nf(m.aov / 1000, 0) + "천", tip: m.label + "\n유료 건단가 " + wonFull(m.aov) };
+        }), { tickFmt: function (t) { return nf(t / 1e4) + "만"; }, h: 132 });
+      },
+      head: ["월", "유료 건단가", "건당 이용시간", "건당 인원"],
+      rows: M.map(function (m) { return [m.label, wonFull(m.aov), nf(m.avgMin) + "분", nf(m.pax / m.n, 1) + "명"]; })
+    },
+    mHours: {
+      draw: function (w) {
+        return colsV(w, M.map(function (m) {
+          return { k: m.label, v: m.hours, f: nf(m.hours), tip: m.label + "\n총 " + nf(m.hours) + "시간 · 건당 " + nf(m.avgMin) + "분" };
+        }), { h: 132, padL: 40, barW: 26, tickFmt: function (t) { return nf(t); } });
+      },
+      head: ["월", "총 이용시간", "건당 이용시간", "일평균 매출"],
+      rows: M.map(function (m) { return [m.label, nf(m.hours) + "h", nf(m.avgMin) + "분", won(m.revPerDay) + "원"]; })
+    },
+
+    donutRegion: {
+      draw: function (w) {
+        return donut(w, R.map(function (g, i) {
+          return { k: g.name, v: g.rev, cls: RCLS[i], swCls: RSW[i] };
+        }), { centerTop: "권역 6개 합계", centerMain: won(K.revenue) + "원", centerSub: nf(K.bookings) + "건" });
+      },
+      head: ["권역", "지점", "룸", "매출", "매출 비중", "건수", "유료 건단가"],
+      rows: R.map(function (g) { return [g.name, nf(g.branches), nf(g.rooms), wonFull(g.rev), pct(g.revShare), nf(g.n), wonFull(g.aov)]; })
+    },
+    treemap: {
+      draw: function (w) {
+        var list = B.filter(function (b) { return b.rev > 0; });
+        return treemap(w, list.map(function (b) {
+          var i = regIdx[b.region];
+          return { k: b.name, group: b.region, v: b.rev, n: b.n, rooms: b.rooms, cls: RCLS[i], light: i >= 3 };
+        }), { h: 320 }) +
+          (zeroBr.length
+            ? '<p class="card-s" style="margin-top:9px">매출 0원인 ' + esc(zeroBr.map(function (b) { return b.name; }).join("·")) +
+              "(" + nf(zeroBr.reduce(function (a, b) { return a + b.n; }, 0)) + "건 · " +
+              nf(zeroBr.reduce(function (a, b) { return a + b.hours; }, 0)) + "시간 전량 무상)은 면적이 없어 제외했습니다.</p>"
+            : "");
+      },
+      head: ["지점", "권역", "매출", "매출 비중", "건수", "룸", "룸당 매출"],
+      rows: B.map(function (b) { return [b.name, b.region, wonFull(b.rev), pct(b.revShare), nf(b.n), nf(b.rooms), wonFull(b.revPerRoom)]; })
+    },
+    branchRank: {
+      draw: function (w) {
+        var list = state.region ? B.filter(function (b) { return b.region === state.region; }) : B.slice(0, 16);
+        return barsH(w, list.map(function (b, i) {
+          return { k: b.name, v: b.rev, f: won(b.rev), hi: !state.region && i < 5, cls: RCLS[regIdx[b.region]],
+            tip: b.name + " · " + b.region + "\n" + wonFull(b.rev) + " (" + pct(b.revShare) + ")\n" + nf(b.n) + "건 · 룸 " + b.rooms + "개 · 무상 " + pct(b.freeRate) };
+        }), { barH: 14, gap: 10, valW: 62 }) +
+          '<p class="card-s" style="margin-top:9px">' + (state.region
+            ? "<b>" + esc(state.region) + "</b> " + list.length + "개 지점 · 합계 " + won(regInfo[state.region].rev) + "원 (전체의 " + pct(regInfo[state.region].revShare) + ")"
+            : "상위 16개 지점 표시 · 권역을 선택하면 해당 권역 전체가 표시됩니다.") + "</p>";
+      },
+      head: ["순위 · 지점", "권역", "매출", "누적 점유", "건수", "무상 비중"],
+      rows: B.map(function (b, i) { return [String(i + 1) + ". " + b.name, b.region, wonFull(b.rev), pct(b.cumShare), nf(b.n), pct(b.freeRate)]; })
+    },
+    regRoom: {
+      draw: function (w) {
+        var rows = R.slice().sort(function (a, b) { return b.revPerRoom - a.revPerRoom; }).map(function (g) {
+          return { k: g.name, v: g.revPerRoom, f: won(g.revPerRoom), cls: RCLS[regIdx[g.name]],
+            hi: !state.region || state.region === g.name,
+            tip: g.name + "\n룸당 " + wonFull(g.revPerRoom) + "\n" + g.branches + "개 지점 · " + g.rooms + "개 룸 · 매출 " + won(g.rev) + "원" };
+        });
+        return barsH(w, rows, { barH: 17, gap: 15, valW: 62, labelW: Math.min(96, w * 0.3) }) +
+          '<p class="card-s" style="margin-top:9px">전체 평균 룸당 <b>' + won(K.revenue / K.rooms) +
+          '원</b> · ' + esc(R[0].name) + '은 그 <b>' + (R[0].revPerRoom / (K.revenue / K.rooms)).toFixed(1) + '배</b>입니다.</p>';
+      },
+      head: ["권역", "지점", "룸", "매출", "룸당 매출", "룸당 이용시간"],
+      rows: R.slice().sort(function (a, b) { return b.revPerRoom - a.revPerRoom; }).map(function (g) {
+        return [g.name, nf(g.branches), nf(g.rooms), wonFull(g.rev), wonFull(g.revPerRoom), nf(g.hours / g.rooms) + "h"];
+      })
+    },
+    regTrend: {
+      draw: function () {
+        return sparkGrid(R.map(function (g, i) {
+          return { name: g.name, vals: g.monthly, total: g.rev, swCls: RSW[i] };
+        }));
+      },
+      head: ["권역"].concat(D.meta.months).concat(["합계"]),
+      rows: R.map(function (g) { return [g.name].concat(g.monthly.map(function (v) { return won(v) + "원"; })).concat([won(g.rev) + "원"]); })
+    },
+
+    donutProduct: {
+      draw: function (w) {
+        var top = pByRev.slice(0, 5), etc = pByRev.slice(5).reduce(function (a, b) { return a + b.rev; }, 0);
+        var items = top.map(function (p, i) { return { k: p.name, v: p.rev, cls: RCLS[i], swCls: RSW[i] }; });
+        if (etc > 0) items.push({ k: "기타 " + pByRev.slice(5).length + "종", v: etc, cls: RCLS[5], swCls: RSW[5] });
+        return donut(w, items, { centerTop: "상품유형 8종", centerMain: won(K.revenue) + "원", centerSub: nf(K.bookings) + "건" });
+      },
+      head: ["상품유형", "건수", "매출", "매출 비중", "유료 건단가", "평균 인원"],
+      rows: P.map(function (p) { return [p.name, nf(p.n), wonFull(p.rev), pct(p.revShare), wonFull(p.aov), nf(p.pax, 1) + "명"]; })
+    },
+    mixDumb: {
+      draw: function (w) {
+        return dumbbell(w, P.map(function (p) {
+          return { k: p.name, a: p.nShare, b: p.revShare, f: pct(p.nShare) + " → " + pct(p.revShare),
+            tip: p.name + "\n건수 " + nf(p.n) + "건 (" + pct(p.nShare) + ")\n매출 " + wonFull(p.rev) + " (" + pct(p.revShare) + ")" };
+        }));
+      },
+      head: ["상품유형", "건수", "건수 점유율", "매출", "매출 점유율", "차이"],
+      rows: P.map(function (p) { return [p.name, nf(p.n), pct(p.nShare), wonFull(p.rev), pct(p.revShare), sgn(p.revShare - p.nShare)]; })
+    },
+    perMin: {
+      draw: function (w) {
+        var rows = P.slice().sort(function (a, b) { return b.perMin - a.perMin; }).map(function (p) {
+          return { k: p.name, v: p.perMin, f: nf(p.perMin) + "원", hi: p.perMin >= 2000,
+            tip: p.name + "\n분당 " + nf(p.perMin) + "원\n평균 " + nf(p.avgMin) + "분 · " + nf(p.pax, 1) + "명" };
+        });
+        return barsH(w, rows, { barH: 15, gap: 13, valW: 66 }) +
+          (freeOnly.length
+            ? '<p class="card-s" style="margin-top:9px">' + esc(freeOnly.map(function (x) { return x.name + " " + nf(x.n) + "건"; }).join(", ")) +
+              "은 전량 무상이라 단가가 0원입니다.</p>"
+            : "");
+      },
+      head: ["상품유형", "분당 단가", "유료 건단가", "평균 이용시간", "평균 인원", "무상 비중"],
+      rows: P.slice().sort(function (a, b) { return b.perMin - a.perMin; }).map(function (p) {
+        return [p.name, nf(p.perMin) + "원", wonFull(p.aov), nf(p.avgMin) + "분", nf(p.pax, 1) + "명", pct(p.freeRate)];
+      })
+    },
+    freeMix: {
+      draw: function (w) {
+        return stackH(w, P.map(function (p) {
+          return { k: p.name, a: p.n - p.free, b: p.free, f: nf(p.n) + "건 · 무상 " + pct(p.freeRate, 0),
+            tip: p.name + "\n유료 " + nf(p.n - p.free) + "건 / 무상 " + nf(p.free) + "건 (" + pct(p.freeRate) + ")" };
+        }));
+      },
+      head: ["상품유형", "유료 건", "무상 건", "무상 비중"],
+      rows: P.map(function (p) { return [p.name, nf(p.n - p.free), nf(p.free), pct(p.freeRate)]; })
+    },
+
+    heat: {
+      draw: function (w) { return heatmap(w, D.heat, ["월", "화", "수", "목", "금", "토", "일"], D.heatHours); },
+      head: ["요일"].concat(D.heatHours.map(function (h) { return h + "시"; })),
+      rows: D.heat.map(function (row, i) { return ["월화수목금토일"[i]].concat(row.map(function (v) { return nf(v); })); })
+    },
+    dowAov: {
+      draw: function (w) {
+        return colsV(w, D.dow.map(function (d) {
+          return { k: d.d, v: d.aov, f: nf(d.aov / 1000, 0) + "천", hi: d.d === "토",
+            tip: d.d + "요일\n유료 건단가 " + wonFull(d.aov) + "\n" + nf(d.n) + "건 · 매출 " + won(d.rev) + "원" };
+        }), { tickFmt: function (t) { return nf(t / 1e4) + "만"; }, h: 132, padL: 38, barW: 22 });
+      },
+      head: ["요일", "건수", "매출", "유료 건단가", "이용시간", "무상 비중"],
+      rows: D.dow.map(function (d) { return [d.d, nf(d.n), wonFull(d.rev), wonFull(d.aov), nf(d.hours) + "h", pct(d.freeRate)]; })
+    },
+    lead: {
+      draw: function (w) {
+        return colsV(w, D.lead.map(function (l) {
+          return { k: l.b, v: l.n, f: nf(l.n), tip: l.b + " 전 예약\n" + nf(l.n) + "건 (" + pct(l.share) + ")\n매출 " + won(l.rev) + "원" };
+        }), { h: 132, padL: 32, barW: 22 });
+      },
+      head: ["리드타임", "건수", "비중", "매출"],
+      rows: D.lead.map(function (l) { return [l.b, nf(l.n), pct(l.share), wonFull(l.rev)]; })
+    },
+    dur: {
+      draw: function (w) {
+        return colsV(w, D.duration.map(function (d) {
+          return { k: d.m >= 120 ? (d.m / 60) + "h" : d.m + "m", v: d.n, f: nf(d.n), hi: d.m === 120,
+            tip: d.m + "분 이용\n" + nf(d.n) + "건 (" + pct(d.share) + ")" };
+        }), { h: 132, padL: 32, barW: 16 });
+      },
+      head: ["이용시간", "건수", "비중"],
+      rows: D.duration.map(function (d) { return [d.m + "분", nf(d.n), pct(d.share)]; })
+    },
+
+    chCmp: {
+      draw: function (w) {
+        var a = D.channel[0], b = D.channel[1];
+        return profile(w, [
+          { k: "예약 건수", a: a.n, b: b.n, fa: nf(a.n) + "건", fb: nf(b.n) + "건" },
+          { k: "매출", a: a.rev, b: b.rev, fa: won(a.rev) + "원", fb: won(b.rev) + "원" },
+          { k: "유료 건단가", a: a.aov, b: b.aov, fa: nf(a.aov / 1000, 0) + "천원", fb: nf(b.aov / 1000, 0) + "천원" },
+          { k: "무상 비중", a: a.freeRate, b: b.freeRate, fa: pct(a.freeRate), fb: pct(b.freeRate) },
+          { k: "리드타임(중앙)", a: a.lead, b: b.lead, fa: a.lead + "일", fb: b.lead + "일" },
+          { k: "건당 이용시간", a: a.avgMin, b: b.avgMin, fa: nf(a.avgMin) + "분", fb: nf(b.avgMin) + "분" },
+          { k: "건당 인원", a: a.pax, b: b.pax, fa: nf(a.pax, 1) + "명", fb: nf(b.pax, 1) + "명" }
+        ]);
+      },
+      head: ["지표", CH0, CH1],
+      rows: (function () {
+        var a = D.channel[0], b = D.channel[1];
+        return [["예약 건수", nf(a.n) + "건", nf(b.n) + "건"], ["매출", wonFull(a.rev), wonFull(b.rev)],
+        ["매출 점유율", pct(a.revShare), pct(b.revShare)], ["유료 건단가", wonFull(a.aov), wonFull(b.aov)],
+        ["무상 비중", pct(a.freeRate), pct(b.freeRate)], ["리드타임 중앙값", a.lead + "일", b.lead + "일"],
+        ["건당 이용시간", nf(a.avgMin) + "분", nf(b.avgMin) + "분"], ["건당 인원", nf(a.pax, 1) + "명", nf(b.pax, 1) + "명"]];
+      })()
+    },
+    chMix: {
+      draw: function (w) {
+        return stack100(w, M.map(function (m) {
+          var v = {}; v[CH0] = m.web; v[CH1] = m.n - m.web;
+          return { k: m.label, vals: v };
+        }), [CH0, CH1], { cls: ["mk1", "mk2"], h: 160 });
+      },
+      head: ["월", CH0, CH1, CH0 + " 비중"],
+      rows: M.map(function (m) { return [m.label, nf(m.web) + "건", nf(m.n - m.web) + "건", pct(m.webShare)]; })
+    },
+    cohort: {
+      draw: function (w) {
+        return groupCols(w, D.cohort.map(function (c) {
+          return { k: c.b, k2: nf(c.cust) + "개사", a: c.custShare, b: c.revShare,
+            tip: c.b + " 이용\n고객 " + nf(c.cust) + "개사 (" + pct(c.custShare) + ")\n예약 " + nf(c.n) + "건 · 매출 " + won(c.rev) + "원 (" + pct(c.revShare) + ")" };
+        }));
+      },
+      head: ["코호트", "고객 수", "고객 비중", "예약 건수", "매출", "매출 비중"],
+      rows: D.cohort.map(function (c) { return [c.b, nf(c.cust), pct(c.custShare), nf(c.n), wonFull(c.rev), pct(c.revShare)]; })
+    },
+    rooms: {
+      draw: function (w) {
+        return barsH(w, D.topRooms.map(function (r) {
+          return { k: r.branch + " · " + r.room, v: r.rev, f: won(r.rev), cls: RCLS[regIdx[r.region]],
+            tip: r.branch + " " + r.room + " · " + r.region + "\n" + wonFull(r.rev) + "\n" + nf(r.n) + "건 · " + nf(r.hours) + "시간" };
+        }), { barH: 14, gap: 11, labelW: Math.min(180, w * 0.44), valW: 58 });
+      },
+      head: ["지점", "룸", "권역", "매출", "건수", "이용시간"],
+      rows: D.topRooms.map(function (r) { return [r.branch, r.room, r.region, wonFull(r.rev), nf(r.n), nf(r.hours) + "h"]; })
+    }
+  };
+
+  /* ══════════ KPI ══════════ */
+  var repeat = D.cohort.slice(1).reduce(function (a, c) { return a + c.cust; }, 0) / K.customers * 100;
+  document.getElementById("kpis").innerHTML = [
+    { l: "총 매출", v: (K.revenue / 1e8).toFixed(2), u: "억원", d: nf(K.revenue) + "원" },
+    { l: "예약 건수", v: nf(K.bookings), u: "건", d: "월 평균 " + nf(K.bookings / 7) + "건" },
+    { l: "유료 건단가", v: nf(K.aov / 1000, 0), u: "천원", d: "유료 " + nf(K.paidBookings) + "건 기준" },
+    { l: "총 이용시간", v: nf(K.hours), u: "h", d: "건당 " + hm(K.avgMin) },
+    { l: "고객 수", v: nf(K.customers), u: "개사", d: "재방문 " + pct(repeat) },
+    { l: "무상 이용", v: pct(K.freeRate), u: "", d: nf(K.bookings - K.paidBookings) + "건 · " + nf(D.free.hours) + "h" }
+  ].map(function (k) {
+    return '<div class="kpi"><span class="kpi-l">' + k.l + '</span><span class="kpi-v">' + k.v +
+      (k.u ? "<small>" + k.u + "</small>" : "") + '</span><span class="kpi-d">' + k.d + "</span></div>";
+  }).join("");
+  document.getElementById("heroNum").textContent = (K.revenue / 1e8).toFixed(2);
+
+  document.getElementById("mSummary").innerHTML = [
+    ["최고 월", maxM.label + " · " + won(maxM.rev) + "원"],
+    ["최저 월", minM.label + " · " + won(minM.rev) + "원"],
+    ["월 평균", won(mean) + "원"],
+    ["최고 ÷ 최저", (maxM.rev / minM.rev).toFixed(2) + "배"],
+    ["변동계수 (CV)", pct(cv)]
+  ].map(function (e) { return "<div><dt>" + e[0] + "</dt><dd>" + e[1] + "</dd></div>"; }).join("");
+  document.getElementById("mSummaryNote").innerHTML =
+    "월 매출의 <b>변동계수(CV) " + pct(cv) + "</b> — 성장 추세보다 <b>월별 진폭</b>이 큰 상태입니다. " +
+    "3월·6월 급등은 대형 공간(세미나룸·이벤트홀) 단발 예약이 만든 것으로, 반복 가능한 성장으로 보기는 어렵습니다.";
+
+  document.getElementById("lgRegion").innerHTML = REGS.map(function (g, i) {
+    return '<span><i class="sw ' + RSW[i] + '"></i>' + esc(g) + "</span>";
+  }).join("");
+  document.getElementById("lgProduct").innerHTML = prodKeys.map(function (g, i) {
+    return '<span><i class="sw ' + RSW[i] + '"></i>' + esc(g) + "</span>";
+  }).join("");
+
+  /* ══════════ region filter bar ══════════ */
+  document.getElementById("regionFilter").innerHTML =
+    '<span class="fl">권역</span>' +
+    '<button class="fbtn" data-region="" aria-pressed="true"><i style="background:var(--ink)"></i>전체 <span class="fv">' + won(K.revenue) + "원</span></button>" +
+    R.map(function (g, i) {
+      return '<button class="fbtn" data-region="' + esc(g.name) + '" aria-pressed="false"><i style="background:var(--' + ["r1", "r2", "r3", "r4", "r5", "r6"][i] + ')"></i>' +
+        esc(g.name) + ' <span class="fv">' + pct(g.revShare) + "</span></button>";
+    }).join("");
+  document.getElementById("regionFilter").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-region]");
+    if (b) setRegion(b.dataset.region || null);
+  });
+
+
+  /* ══════════ 파생 지표 ══════════ */
+  var grow = function (a, b) { return a ? (b - a) / a * 100 : 0; };
+  var zeroBr = B.filter(function (b) { return b.rev <= 0; });
+  var freeOnly = P.filter(function (x) { return x.perMin <= 0; });
+  var pmSorted = P.filter(function (x) { return x.perMin > 0; }).sort(function (a, b) { return b.perMin - a.perMin; });
+  var pTop = pmSorted[0], pLow = pmSorted[pmSorted.length - 1];
+  var pByN = P.slice().sort(function (a, b) { return b.n - a.n; });
+  var pMostN = pByN[0];
+  var pRevRank = pByRev.map(function (x) { return x.name; }).indexOf(pMostN.name) + 1;
+  var lowReg = R.reduce(function (a, b) { return b.revPerRoom < a.revPerRoom ? b : a; });
+  var tailReg = R.slice(2);
+  var tailShare = tailReg.reduce(function (a, b) { return a + b.revShare; }, 0);
+  var dowMax = D.dow.reduce(function (a, b) { return b.aov > a.aov ? b : a; });
+  var wdMax = D.dow.slice(0, 5).reduce(function (a, b) { return b.aov > a.aov ? b : a; });
+  var dowMinN = D.dow.slice(0, 5).reduce(function (a, b) { return b.n < a.n ? b : a; });
+  var dowMaxN = D.dow.slice(0, 5).reduce(function (a, b) { return b.n > a.n ? b : a; });
+  var semP = P.filter(function (x) { return x.name === "세미나룸"; })[0] || pByRev[0];
+  var heatPeak = { v: 0, d: 0, h: 0 };
+  D.heat.forEach(function (row, di) {
+    row.forEach(function (v, hi) { if (v > heatPeak.v) heatPeak = { v: v, d: di, h: D.heatHours[hi] }; });
+  });
+  var webShares = M.map(function (m) { return m.webShare; });
+  var freeHourShare = D.free.hours / K.hours * 100;
+  var crewFree = D.free.byChannel.filter(function (x) { return x.name === CH1; })[0];
+
+  /* ══════════ 서술 ══════════ */
+  var set = function (id, html) { var el = document.getElementById(id); if (el) el.innerHTML = html; };
+
+  set("chips",
+    ["예약 <b>" + nf(K.bookings) + "건</b>", "지점 <b>" + nf(K.branches) + "개</b>",
+     "권역 <b>" + nf(R.length) + "개</b>", "룸 <b>" + nf(K.rooms) + "개</b>"]
+    .map(function (c) { return '<span class="chip">' + c + "</span>"; }).join(""));
+
+  set("heroThesis",
+    "월 매출은 <b>" + won(minM.rev) + "원(" + minM.label + ")에서 " + won(maxM.rev) + "원(" + maxM.label + ")</b> 사이를 오가며 " +
+    "뚜렷한 추세 없이 <b>최고월이 최저월의 " + (maxM.rev / minM.rev).toFixed(2) + "배</b>로 흔들립니다. " +
+    "그 아래에는 구조가 있습니다 — 매출의 <em>" + pct(R[0].revShare) + "가 " + esc(R[0].name) + " " + R[0].rooms + "개 룸</em>에서, " +
+    "<em>" + pct(B[0].revShare) + "가 " + esc(B[0].name) + " 한 곳</em>에서 나옵니다. " +
+    "월별 등락을 좇기보다 <b>권역별 룸 생산성</b>을 읽어야 다음 수를 둘 수 있습니다.");
+
+  set("sAov", "0원 건 제외 · 1월 대비 " + Math.abs(grow(M[0].aov, M[6].aov)).toFixed(1) + "% " +
+    (grow(M[0].aov, M[6].aov) < 0 ? "하락" : "상승"));
+  set("sRegionStack", R.length + "개 권역 누적 · 진한 색일수록 매출 규모가 큰 권역");
+  set("sDowAov", esc(dowMax.d) + "요일이 전 요일 중 최고 · " + wonFull(dowMax.aov));
+  set("sChan", esc(CH0) + " 셀프 예약 vs " + esc(CH1));
+  set("sChanMix", "100% 기준 · " + esc(CH0) + " 비중은 " +
+    Math.round(Math.min.apply(null, webShares)) + "~" + Math.round(Math.max.apply(null, webShares)) + "% 사이를 오갑니다");
+
+  Array.prototype.forEach.call(document.querySelectorAll(".lg-chan"), function (el) {
+    el.innerHTML = '<span><i class="sw sw-1"></i>' + esc(CH0) + '</span><span><i class="sw sw-2"></i>' + esc(CH1) + "</span>";
+  });
+
+  set("note01",
+    '<span class="lead">더 많이 팔고, 더 오래 쓰게 하고, 더 적게 받았다</span>' +
+    "1월 → 7월 사이 <b>건수 " + sgn(grow(M[0].n, M[6].n)) + "</b>, <b>이용시간 " + sgn(grow(M[0].hours, M[6].hours)) + "</b>인데 " +
+    "<b>매출은 " + sgn(grow(M[0].rev, M[6].rev)) + "</b>에 그쳤습니다. " +
+    "유료 건단가가 <b>" + wonFull(M[0].aov) + " → " + wonFull(M[6].aov) + "(" + sgn(grow(M[0].aov, M[6].aov)) + ")</b>으로 내려갔기 때문입니다. " +
+    "즉 성장의 동력이 <b>가격이 아니라 물량</b>이며, 같은 매출을 만들기 위해 더 많은 공간·운영 리소스를 태우고 있습니다.");
+
+  set("note02",
+    '<span class="lead">' + esc(R[0].name) + " 룸 1개 = " + esc(R[1].name) + " 룸 " +
+    (R[0].revPerRoom / R[1].revPerRoom).toFixed(1) + "개</span>" +
+    esc(R[0].name) + "은 <b>" + R[0].branches + "개 지점 · " + R[0].rooms + "개 룸</b>으로 매출의 <b>" + pct(R[0].revShare) + "</b>를 만듭니다. " +
+    "룸당 <b>" + won(R[0].revPerRoom) + "원</b>으로, 룸을 두 배 넘게 보유한 " + esc(R[1].name) +
+    "(<b>" + R[1].rooms + "개 룸 · " + won(R[1].revPerRoom) + "원</b>)의 <b>" + (R[0].revPerRoom / R[1].revPerRoom).toFixed(1) + "배</b>, " +
+    "최하위 권역의 <b>" + (R[0].revPerRoom / lowReg.revPerRoom).toFixed(1) + "배</b>입니다. " +
+    "특히 " + esc(B[0].name) + "은 <b>룸 " + B[0].rooms + "개로 " + won(B[0].rev) + "원(전체의 " + pct(B[0].revShare) + ")</b> — " +
+    "단일 지점이 하위 " + tailReg.length + "개 권역을 모두 합친 것(" + pct(tailShare) + ")에 육박합니다.");
+
+  set("note03",
+    '<span class="lead">' + esc(pMostN.name) + "은 건수 1위, 매출 " + pRevRank + "위</span>" +
+    esc(pMostN.name) + "이 전체 건수의 <b>" + pct(pMostN.nShare) + "</b>를 쓰고 매출은 <b>" + pct(pMostN.revShare) + "</b>만 만듭니다" +
+    "(분당 " + nf(pMostN.perMin) + "원). 반대로 " + esc(pTop.name) + "은 <b>" + nf(pTop.n) + "건(" + pct(pTop.nShare) + ")</b>으로 " +
+    "매출 <b>" + pct(pTop.revShare) + "</b>, 분당 <b>" + nf(pTop.perMin) + "원</b> — " + esc(pLow.name) + "(" + nf(pLow.perMin) + "원)의 " +
+    "<b>" + (pTop.perMin / pLow.perMin).toFixed(0) + "배</b>입니다. " +
+    "운영 공수와 프로모션 예산을 건수가 아니라 <b>분당 단가</b> 기준으로 재배분해야 합니다.");
+
+  set("note04",
+    '<span class="lead">피크는 화–금 오후, 빈 곳은 ' + esc(dowMinN.d) + "요일과 18시 이후</span>" +
+    "점유는 화–금 13–16시에 몰리고(최대 " + "월화수목금토일"[heatPeak.d] + "요일 " + heatPeak.h + "시대 <b>" + nf(heatPeak.v) + " room-hours</b>), " +
+    "<b>" + esc(dowMinN.d) + "요일은 " + esc(dowMaxN.d) + "요일 대비 " + Math.abs(grow(dowMaxN.n, dowMinN.n)).toFixed(0) + "% 적습니다</b>" +
+    "(" + nf(dowMinN.n) + "건 vs " + nf(dowMaxN.n) + "건). " +
+    "주말은 건수의 " + pct(D.wk[1].share) + "뿐이지만 매출은 " + pct(D.wk[1].revShare) + ", " +
+    "<b>" + esc(dowMax.d) + "요일 유료 건단가 " + wonFull(dowMax.aov) + "</b>으로 평일 최고 요일(" + esc(wdMax.d) + " " + wonFull(wdMax.aov) + ")보다 " +
+    Math.abs(grow(wdMax.aov, dowMax.aov)).toFixed(0) + "% 높습니다. " +
+    "그리고 <b>당일·익일 예약이 " + pct(D.leadStat.sameDay) + "</b> — 빈 시간을 실시간으로 노출할수록 잡히는 수요가 있습니다.");
+
+  set("note05",
+    '<span class="lead">고액 예약은 아직 사람이 팔고, 고객의 4분의 3은 한 번 오고 끝난다</span>' +
+    esc(CH0) + "는 건단가 <b>" + wonFull(D.channel[0].aov) + "</b>·리드타임 " + D.channel[0].lead + "일의 셀프 채널, " +
+    esc(CH1) + "은 건단가 <b>" + wonFull(D.channel[1].aov) + "</b>·리드타임 " + D.channel[1].lead + "일의 수기 채널입니다. " +
+    "무상 " + nf(D.free.n) + "건 중 <b>" + nf(crewFree ? crewFree.n : 0) + "건(" + pct(crewFree ? crewFree.n / D.free.n * 100 : 0) + ")</b>이 " +
+    esc(CH1) + "에서 나옵니다. 한편 고객 " + nf(K.customers) + "곳 중 <b>" + nf(D.cohort[0].cust) + "곳(" + pct(D.cohort[0].custShare) + ")</b>이 1회성이며, " +
+    "<b>10회 이상 이용한 " + nf(D.cohort[3].cust) + "곳(" + pct(D.cohort[3].custShare) + ")</b>이 매출의 <b>" + pct(D.cohort[3].revShare) + "</b>를 만듭니다.");
+
+  /* ══════════ actions ══════════ */
+  var sem = P.filter(function (p) { return p.name === "세미나룸"; })[0];
+  var semUp = Math.round(sem.free * 0.2) * sem.aov;
+  var once = D.cohort[0], onceAvg = once.rev / once.n;
+  var reUp = Math.round(once.cust * 0.05) * onceAvg;
+  var teh = R[0], gn = R[1], coex = B[0];
+  var top5Rooms = B.slice(0, 5).reduce(function (a, b) { return a + b.rooms; }, 0);
+  var h9Share = 100 * (D.byHour.filter(function (x) { return x.h === 9; })[0] || { rev: 0 }).rev / K.revenue;
+  var avgRoom = K.revenue / K.rooms;
+
+  document.getElementById("actions").innerHTML = [
+    { tag: "권역 전략", h: teh.name + "에 룸을 더 넣고, " + gn.name + "은 믹스를 바꾼다",
+      p: esc(teh.name) + "은 <b>" + teh.rooms + "개 룸</b>으로 매출의 <b>" + pct(teh.revShare) + "</b>를 만들고 룸당 <b>" + won(teh.revPerRoom) + "원</b>을 법니다. " + esc(gn.name) + "은 룸이 <b>" + gn.rooms + "개</b>로 두 배 넘게 많은데 룸당 <b>" + won(gn.revPerRoom) + "원</b>, " + esc(teh.name) + "의 <b>" + pct(gn.revPerRoom / teh.revPerRoom * 100, 0) + "</b> 수준입니다. 같은 자산을 다른 효율로 굴리고 있습니다.",
+      ev: [[teh.name + " 룸당", won(teh.revPerRoom) + "원"], [gn.name + " 룸당", won(gn.revPerRoom) + "원"], ["전체 평균", won(avgRoom) + "원"]],
+      a: esc(teh.name) + "은 <b>가변 파티션·시간 분할</b>로 판매 슬롯을 늘리고, " + esc(gn.name) + "은 저단가 일반 미팅룸 비중을 줄여 <b>세미나룸·IR룸 전환</b>을 검토합니다. " + esc(gn.name) + " 룸당 매출이 전체 평균까지만 올라도 권역 매출이 <b>약 " + won(Math.max(0, (avgRoom - gn.revPerRoom) * gn.rooms)) + "원</b> 늘어납니다." },
+
+    { tag: "지점 집중", h: coex.name + " 한 곳이 하위 " + tailReg.length + "개 권역에 육박한다",
+      p: esc(coex.name) + "은 <b>룸 " + coex.rooms + "개로 " + won(coex.rev) + "원</b>, 전체의 <b>" + pct(coex.revShare) + "</b>입니다. 하위 " + tailReg.length + "개 권역을 모두 합친 <b>" + won(tailReg.reduce(function (a, b) { return a + b.rev; }, 0)) + "원(" + pct(tailShare) + ")</b>에 육박합니다. 상위 5개 지점이 <b>" + pct(B[4].cumShare) + "</b>를 차지하는데 이들의 룸은 " + nf(top5Rooms) + "개, 전체 " + nf(K.rooms) + "개의 <b>" + pct(top5Rooms / K.rooms * 100) + "</b>뿐입니다.",
+      ev: [[coex.name + " 매출 비중", pct(coex.revShare)], [coex.name + " 룸당", won(coex.revPerRoom) + "원"], ["상위 5개 지점", pct(B[4].cumShare)]],
+      a: "고생산성 지점이 만실일 때 <b>동일 시간대 인근 지점 대체 추천</b>을 예약 플로우에 넣어 이탈 수요를 회수하고, 저생산성 지점(" + esc(B.slice(-3).map(function (b) { return b.name; }).join("·")) + " 등)은 <b>공간 용도 전환 또는 축소</b>를 검토합니다." },
+
+    { tag: "수익화", h: "무상 이용 " + nf(D.free.hours) + "시간의 정산 기준을 세운다",
+      p: "매출 0원 예약이 <b>" + nf(D.free.n) + "건 · " + nf(D.free.hours) + "시간</b>, 전체 이용시간의 <b>" + pct(freeHourShare) + "</b>입니다. 최대 매출 상품인 " + esc(semP.name) + "은 <b>" + nf(semP.n) + "건 중 " + nf(semP.free) + "건(" + pct(semP.freeRate) + ")</b>이 0원으로 나갑니다. 크레딧 차감·입주사 혜택의 <b>정산 단가가 데이터에 없어</b> 이 공간의 기회비용이 보이지 않습니다.",
+      ev: [["무상 건수", nf(D.free.n) + "건"], ["무상 점유시간", nf(D.free.hours) + "h"], [semP.name + " 무상률", pct(semP.freeRate)]],
+      a: "크레딧 차감 건에 <b>내부 정산 단가</b> 필드를 남기고, 무상률이 절반을 넘는 지점(" + esc(B.filter(function (b) { return b.freeRate > 50; }).sort(function (a, b) { return b.freeRate - a.freeRate; }).slice(0, 3).map(function (b) { return b.name + " " + pct(b.freeRate, 0); }).join(", ")) + ")의 정책을 재검토합니다. 무상 " + esc(semP.name) + "의 20%만 유료 전환해도 <b>약 " + won(semUp) + "원</b> 규모입니다." },
+
+    { tag: "가격", h: "물량은 " + Math.round(grow(M[0].n, M[6].n)) + "% 늘었는데 단가는 " + Math.abs(grow(M[0].aov, M[6].aov)).toFixed(0) + "% 떨어졌다",
+      p: "1월 → 7월 <b>건수 " + sgn(grow(M[0].n, M[6].n)) + "</b>, <b>이용시간 " + sgn(grow(M[0].hours, M[6].hours)) + "</b>인데 매출은 <b>" + sgn(grow(M[0].rev, M[6].rev)) + "</b>입니다. 유료 건단가가 <b>" + wonFull(M[0].aov) + " → " + wonFull(M[6].aov) + "</b>으로 내려갔기 때문입니다. 분당 단가로 보면 " + esc(pMostN.name) + " " + nf(pMostN.perMin) + "원, " + esc(pLow.name) + " " + nf(pLow.perMin) + "원 — 저단가 상품이 늘수록 전체 단가가 희석됩니다.",
+      ev: [["건수 성장", sgn(grow(M[0].n, M[6].n))], ["매출 성장", sgn(grow(M[0].rev, M[6].rev))], ["건단가", sgn(grow(M[0].aov, M[6].aov))]],
+      a: "성장 KPI를 <b>건수에서 분당 단가·룸당 매출로</b> 교체하고, 저단가 상품에는 <b>최소 이용시간·최소 결제금액</b>을 걸어 슬롯 잠식을 막습니다." },
+
+    { tag: "유휴", h: dowMinN.d + "요일과 18시 이후, 그리고 주말이 비어 있다",
+      p: "점유는 화–금 13–16시에 몰리고 <b>" + esc(dowMinN.d) + "요일은 " + esc(dowMaxN.d) + "요일 대비 " + Math.abs(grow(dowMaxN.n, dowMinN.n)).toFixed(0) + "% 적습니다</b>. 18시 이후 점유는 피크의 4분의 1 이하입니다. 반면 <b>" + esc(dowMax.d) + "요일 유료 건단가는 " + wonFull(dowMax.aov) + "</b>으로 전 요일 최고 — 비는 시간이 <b>싼 시간이 아니라 아직 안 판 시간</b>입니다.",
+      ev: [[dowMax.d + "요일 건단가", nf(dowMax.aov / 1000, 0) + "천원"], ["주말 매출 비중", pct(D.wk[1].revShare)], ["당일·익일 예약", pct(D.leadStat.sameDay)]],
+      a: esc(dowMinN.d) + "요일·18시 이후 <b>오프피크 요금제</b>를 열고, 주말은 09시 시작 종일 대관(09시 시작 건이 매출의 " + pct(h9Share) + ")에 맞춘 <b>패키지 상품</b>으로 묶습니다. 당일·익일 예약이 " + pct(D.leadStat.sameDay) + "인 만큼 <b>잔여 재고 실시간 노출</b>이 전제입니다." },
+
+    { tag: "데이터", dot: "dot-risk", h: "지금 데이터로는 가동률도 취소율도 볼 수 없다",
+      p: "예약상태가 <b>2,756건 전부 \"예약확정\"</b>이라 취소·노쇼가 남지 않고, 지점별 <b>총 룸 수·운영시간 마스터</b>가 없어 진짜 가동률을 계산할 수 없습니다. <code>공간사용목적</code>도 2026년 6월부터 수집돼 <b>2,052건(74.5%)</b>이 비어 있습니다.",
+      ev: [["취소 데이터", "0건"], ["목적 미수집", "2,052건"], ["룸 마스터", "없음"]],
+      a: "① 예약상태 <b>전체 이력</b> 적재(신청·확정·취소·노쇼) ② 지점×룸×운영시간 <b>마스터 테이블</b> 연동 ③ 목적값 <b>필수 입력</b>화. 이 세 가지가 붙으면 가동률·취소율·수요목적 세그먼트가 바로 열립니다." }
+  ].map(function (a) {
+    return '<article class="ins c4"><div class="ins-tag"><span class="dot ' + (a.dot || "") + '"></span>' + a.tag + "</div>" +
+      "<h3>" + a.h + "</h3><p>" + a.p + "</p>" +
+      '<dl class="ev">' + a.ev.map(function (e) { return "<div><dt>" + e[0] + "</dt><dd>" + e[1] + "</dd></div>"; }).join("") + "</dl>" +
+      '<p class="act"><b class="k">Action</b>' + a.a + "</p></article>";
+  }).join("");
+
+  /* ══════════ mount ══════════ */
+  function buildTable(def) {
+    return "<table><thead><tr>" + def.head.map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") +
+      "</tr></thead><tbody>" + def.rows.map(function (r) {
+        return "<tr>" + r.map(function (c, i) { return i === 0 ? "<td>" + esc(c) + "</td>" : '<td class="n">' + esc(c) + "</td>"; }).join("") + "</tr>";
+      }).join("") + "</tbody></table>";
+  }
+
+  var redraws = {};
+  Array.prototype.forEach.call(document.querySelectorAll("[data-chart]"), function (card) {
+    var key = card.getAttribute("data-chart"), def = CH[key];
+    if (!def) return;
+    var plot = card.querySelector(".plot");
+    card.querySelector(".tblbox").innerHTML = buildTable(def);
+    var draw = function () { var w = Math.round(plot.clientWidth); if (w > 20) plot.innerHTML = def.draw(w); };
+    redraws[key] = draw;
+    draw();
+    if (window.ResizeObserver) new ResizeObserver(draw).observe(plot);
+    else window.addEventListener("resize", draw);
+    var btn = card.querySelector(".tgl");
+    if (btn) btn.addEventListener("click", function () {
+      var on = card.classList.toggle("is-table");
+      btn.textContent = on ? "차트" : "표";
+      if (!on) draw();
+    });
+  });
+
+  /* filter reactions */
+  onFilter(function () {
+    ["branchRank", "regRoom"].forEach(function (k) { if (redraws[k]) redraws[k](); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-chart="treemap"] .cell'), function (c) {
+      c.classList.toggle("faded", !!state.region && c.dataset.group !== state.region);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-chart="donutRegion"] .seg'), function (c) {
+      c.classList.toggle("faded", !!state.region && c.dataset.key !== state.region);
+    });
+    var box = document.querySelector('[data-chart="donutRegion"]');
+    if (box) {
+      var g = state.region ? regInfo[state.region] : null;
+      setCenter(box, g ? g.name : "권역 6개 합계", g ? won(g.rev) + "원" : won(K.revenue) + "원",
+        g ? pct(g.revShare) + " · " + nf(g.n) + "건" : nf(K.bookings) + "건");
+    }
+  });
+
+  function setCenter(card, top, main, sub) {
+    var g = card.querySelector(".dcenter");
+    if (!g) return;
+    var t = g.querySelectorAll("text");
+    if (t.length >= 3) { t[0].textContent = top; t[1].textContent = main; t[2].textContent = sub; }
+  }
+
+  /* donut hover + click */
+  document.addEventListener("mouseover", function (e) {
+    var seg = e.target.closest && e.target.closest(".seg");
+    if (!seg) return;
+    var card = seg.closest("[data-chart]");
+    var key = seg.dataset.key;
+    if (card.getAttribute("data-chart") === "donutRegion") {
+      var g = regInfo[key];
+      if (g) setCenter(card, g.name, won(g.rev) + "원", pct(g.revShare) + " · " + nf(g.n) + "건");
+    } else {
+      var p = P.filter(function (x) { return x.name === key; })[0];
+      if (p) setCenter(card, p.name, won(p.rev) + "원", pct(p.revShare) + " · " + nf(p.n) + "건");
+    }
+    Array.prototype.forEach.call(card.querySelectorAll(".seg"), function (s2) { s2.classList.toggle("faded", s2 !== seg); });
+  });
+  document.addEventListener("mouseout", function (e) {
+    var seg = e.target.closest && e.target.closest(".seg");
+    if (!seg) return;
+    var card = seg.closest("[data-chart]");
+    if (e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest("[data-chart]") === card &&
+        e.relatedTarget.closest(".seg")) return;
+    if (card.getAttribute("data-chart") === "donutRegion") {
+      var g = state.region ? regInfo[state.region] : null;
+      setCenter(card, g ? g.name : "권역 6개 합계", g ? won(g.rev) + "원" : won(K.revenue) + "원",
+        g ? pct(g.revShare) + " · " + nf(g.n) + "건" : nf(K.bookings) + "건");
+      Array.prototype.forEach.call(card.querySelectorAll(".seg"), function (s2) {
+        s2.classList.toggle("faded", !!state.region && s2.dataset.key !== state.region);
+      });
+    } else {
+      setCenter(card, "상품유형 8종", won(K.revenue) + "원", nf(K.bookings) + "건");
+      Array.prototype.forEach.call(card.querySelectorAll(".seg"), function (s2) { s2.classList.remove("faded"); });
+    }
+  });
+  document.addEventListener("click", function (e) {
+    var seg = e.target.closest && e.target.closest('[data-chart="donutRegion"] .seg');
+    if (seg) setRegion(seg.dataset.key);
+  });
+
+  /* ══════════ tooltip ══════════ */
+  var tip = document.getElementById("tip"), cur = null;
+  document.addEventListener("mouseover", function (e) {
+    var t = e.target.closest ? e.target.closest("[data-tip]") : null;
+    if (!t) return;
+    cur = t; tip.textContent = t.getAttribute("data-tip"); tip.classList.add("on");
+  });
+  document.addEventListener("mousemove", function (e) {
+    if (!cur) return;
+    tip.style.left = Math.max(100, Math.min(window.innerWidth - 100, e.clientX)) + "px";
+    tip.style.top = Math.max(56, e.clientY) + "px";
+  });
+  document.addEventListener("mouseout", function (e) {
+    if (cur && (!e.relatedTarget || !e.relatedTarget.closest || !e.relatedTarget.closest("[data-tip]"))) {
+      cur = null; tip.classList.remove("on");
+    }
+  });
+})();
+
+</script>
+</body>
+</html>
